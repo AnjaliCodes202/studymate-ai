@@ -1,0 +1,23 @@
+# The host's virtual environment holds Windows binaries and would shadow the
+# image's own site-packages.
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+
+# Live secrets. The container is configured from the environment (DEP-5).
+.env
+.env.*
+!.env.example
+
+# Verification suites, scratch scripts and media fixtures.
+test_*.py
+audit*.py
+run_*.py
+real_retrieval_test.py
+benchmark_rag.py
+fix_imports.py
+*.mp3
+*.wav
+*.mp4

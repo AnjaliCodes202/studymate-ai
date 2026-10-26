@@ -1,0 +1,69 @@
+# StudyMate AI service — direct dependencies.
+#
+# This file is canonical and hand-maintained. It lists only what app/ imports
+# directly, one line per package, pinned to the version the service is known to
+# run on. requirements-lock.txt holds the full transitive graph and is generated
+# from a clean install of this file — never edited by hand.
+#
+#   pip install -r requirements.txt
+#
+# Adding an import to app/ means adding its package here. test_dependencies.py
+# fails the build if that is forgotten, which is the defect DEP-2 recorded.
+#
+# Two further runtime requirements are NOT installable by pip.
+#
+#   FFmpeg -- the command-line tool, on the PATH. Required only for video
+#   transcription, which shells out to it to extract audio. Everything else in
+#   this service runs without it, so the service starts either way: it logs a
+#   warning at startup when FFmpeg is absent, and video processing then fails
+#   with an explicit error rather than a bare command-not-found.
+#     Windows  winget install Gyan.FFmpeg
+#     macOS    brew install ffmpeg
+#     Debian   apt install ffmpeg
+#   Verify with `ffmpeg -version`. Note that faster-whisper does NOT use it --
+#   it decodes through PyAV, which bundles its own libraries.
+#
+#   Model artifacts -- the embedding and reranker weights are downloaded on
+#   first use.
+
+# Web framework
+fastapi==0.111.0
+uvicorn==0.29.0
+
+# Configuration and validation
+pydantic==2.13.4
+pydantic-settings==2.14.1
+python-dotenv==1.0.1
+
+# LangChain. Kept on the 0.2 line: langchain-huggingface 0.0.3 and the 0.2
+# integration packages are built against langchain-core 0.2.x.
+langchain==0.2.16
+langchain-core==0.2.43
+langchain-community==0.2.16
+langchain-text-splitters==0.2.4
+langchain-openai==0.1.23
+langchain-huggingface==0.0.3
+langchain-qdrant==0.1.4
+
+# Vector store
+qdrant-client==1.18.0
+
+# Embeddings, reranking and generation
+sentence-transformers==2.7.0
+openai==1.109.1
+tiktoken==0.7.0
+
+# Document text extraction
+PyMuPDF==1.27.2.3
+docling==2.97.0
+
+# Video transcription
+faster-whisper==1.2.1
+
+# Outbound HTTP and process inspection
+requests==2.34.2
+psutil==7.2.2
+
+# Queue client. Declared but not currently imported by app/ — the queue lives on
+# the gateway. Pinned rather than removed; see DEP-2.
+redis==5.0.4

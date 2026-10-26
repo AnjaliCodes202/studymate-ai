@@ -1,0 +1,157 @@
+# Repository-level ignore rules (technical debt SEC-6).
+#
+# This file must exist BEFORE version control is initialized (DEP-1). Until now
+# the only ignore file in the project was frontend/.gitignore, which covers the
+# frontend alone — so a `git init` at the root would have committed two live
+# secrets files, every uploaded document, the local database, and both
+# dependency trees, permanently and in the first commit.
+#
+# Rules are grouped and named explicitly rather than written as broad globs, so
+# that what is excluded can be audited by reading this file.
+#
+# Verified by backend/test_secret_hygiene.js, which resolves every pattern below
+# through git's own matcher.
+
+# -----------------------------------------------------------------------------
+# Secrets — the reason this file exists
+# -----------------------------------------------------------------------------
+# Two live secrets files exist: backend/.env (session signing secrets, Google
+# OAuth credentials, the Google token encryption key, the AI service token) and
+# ai-service/.env (the matching AI service token, added by SEC-2).
+#
+# Templates are deliberately NOT ignored — they are the documentation of what
+# must be configured, and .env.example is the authoritative reference for
+# backend configuration.
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
+service-account*.json
+
+# Personal tool overrides. .claude/settings.json is shared project configuration
+# and stays tracked; the .local variant is per-developer and is not.
+.claude/settings.local.json
+
+# -----------------------------------------------------------------------------
+# Dependencies
+# -----------------------------------------------------------------------------
+node_modules/
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# -----------------------------------------------------------------------------
+# Uploaded material
+# -----------------------------------------------------------------------------
+# backend/uploads/ is the effective storage layer — every uploaded document,
+# imported Classroom file, assignment and video lives there. It is user content,
+# never source.
+#
+# The directory itself is kept. Lecture upload creates it on demand, but video
+# upload uses multer's diskStorage, which does NOT create its destination, so a
+# fresh clone without this directory fails on the first video upload.
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# A second, unreferenced upload directory at the root. No code path writes to
+# it; removing it belongs to MAINT-1.
+/uploads/
+
+# -----------------------------------------------------------------------------
+# Local data stores and runtime state
+# -----------------------------------------------------------------------------
+data/
+*.wt
+mongod.lock
+dump.rdb
+qdrant_storage/
+
+# Backups (DEP-4). scripts/backup.mjs defaults to ~/studymate-backups, outside
+# the repository, so these rules should never match anything. They exist because
+# --out can point anywhere and a backup is the single most damaging thing that
+# could be committed: it contains every user record and every uploaded file.
+backups/
+studymate-backups/
+*-backup/
+
+# -----------------------------------------------------------------------------
+# Build output
+# -----------------------------------------------------------------------------
+dist/
+dist-ssr/
+build/
+.vite/
+
+# -----------------------------------------------------------------------------
+# Logs and captured process output
+# -----------------------------------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+docker.out
+docker.err
+
+# -----------------------------------------------------------------------------
+# Development artifacts at the repository root
+# -----------------------------------------------------------------------------
+# Sample and captured media used while testing ingestion, and saved request and
+# response payloads. These are generated artifacts, not fixtures.
+#
+# The ad-hoc verification scripts (*.py, *.ps1) are deliberately NOT ignored —
+# they are the project's only verification today, and TEST-1 depends on them.
+# Small PDF fixtures that those scripts read are likewise kept.
+#
+# Ignoring these does not remove them from the working tree; deleting the
+# residue and relocating the scripts remains MAINT-1.
+/*.mp4
+/*.wav
+/*.mov
+/*.mkv
+/*.webm
+/root.html
+/results.json
+/payload_retrieval.json
+/qdrant_query*.json
+
+# -----------------------------------------------------------------------------
+# Editors and operating systems
+# -----------------------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*.sw?
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# -----------------------------------------------------------------------------
+# Temporary files
+# -----------------------------------------------------------------------------
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*~

@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -iE \"docker|github|gitlab|\\\\.git$\")",
+      "Bash(grep -rn \"from '.*services/\\\\|from '\\\\.\\\\./\\\\.\\\\./\\\\.\\\\./services\" --include=*.jsx .)",
+      "Bash(node test_video_ownership.js)",
+      "Bash(echo \"EXIT CODE: $?\")",
+      "Bash(rm -f /tmp/oldcheck.mjs && echo removed)",
+      "PowerShell(cd \"c:\\\\Users\\\\KIIT0001\\\\Desktop\\\\project\\\\Study Budy\\\\backend\"; foreach \\($t in @\\('test_video_ownership.js','test_transcript_integrity.js','test_transcript_reindex.js','test_chat_video_scope.js'\\)\\) { $r = \\(node $t 2>&1 | Select-String -Pattern \"^RESULT\"\\).ToString\\(\\); \"$t -> $r\" })",
+      "PowerShell(cd \"c:\\\\Users\\\\KIIT0001\\\\Desktop\\\\project\\\\Study Budy\\\\ai-service\"; foreach \\($t in @\\('test_video_scope.py','test_chat_filters.py','test_ingestion_video.py','test_session_isolation.py','test_chains.py'\\)\\) { $r = \\(.\\\\.venv\\\\Scripts\\\\python.exe $t 2>&1 | Select-String -Pattern \"^RESULT\" | Select-Object -First 1\\).ToString\\(\\); \"$t -> $r\" })",
+      "PowerShell(cd \"c:\\\\Users\\\\KIIT0001\\\\Desktop\\\\project\\\\Study Budy\\\\ai-service\"; .\\\\.venv\\\\Scripts\\\\python.exe test_chains.py > $null 2>&1; \"test_chains.py exit code: $LASTEXITCODE\")",
+      "PowerShell(cd \"c:\\\\Users\\\\KIIT0001\\\\Desktop\\\\project\\\\Study Budy\\\\backend\"; foreach \\($t in @\\('test_ownership_enforcement.js','test_video_ownership.js','test_transcript_integrity.js','test_transcript_reindex.js','test_chat_video_scope.js'\\)\\) { $r = \\(node $t 2>&1 | Select-String -Pattern \"^RESULT\"\\).ToString\\(\\); \"$t -> $r\" })",
+      "PowerShell(cd \"c:\\\\Users\\\\KIIT0001\\\\Desktop\\\\project\\\\Study Budy\\\\ai-service\"; foreach \\($t in @\\('test_video_scope.py','test_chat_filters.py','test_ingestion_video.py','test_session_isolation.py'\\)\\) { $r = \\(.\\\\.venv\\\\Scripts\\\\python.exe $t 2>&1 | Select-String -Pattern \"^RESULT\" | Select-Object -First 1\\).ToString\\(\\); \"$t -> $r\" })",
+      "Bash(node -e \"console.log\\(require\\('crypto'\\).randomBytes\\(32\\).toString\\('hex'\\)\\)\")",
+      "Bash(cd \"c:/Users/KIIT0001/Desktop/project/Study Budy/backend\")",
+      "Bash(cp __TRACKED_VAR__/chat.controller.js.orig src/modules/chat/chat.controller.js)",
+      "Bash(sha256sum -c __TRACKED_VAR__/before.sha)",
+      "Bash(echo \"--- rerun ---\")",
+      "Bash(node test_chat_ownership.js)",
+      "Bash(node test_chat_video_scope.js)",
+      "Bash(perl -i -pe 's/continued by all seventeen:/continued by all eighteen:/; s/^The 17 registered suites are the exception:/The 18 registered suites are the exception:/; s/^\\\\*\\\\*Only 17 suites are registered\\\\.\\\\*\\\\*/**Only 18 suites are registered.**/' development/testing.md)",
+      "Bash(node tests/run.mjs)",
+      "Read(//tmp/**)",
+      "Bash(./.venv/Scripts/python.exe --version)",
+      "Bash(./.venv/Scripts/python.exe -m pip install --dry-run -r requirements-lock.txt)",
+      "Read(//c/Program Files/MongoDB/Server/**)",
+      "Bash(powershell -NoProfile -Command \"Get-Service -Name MongoDB* -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Status\")",
+      "Bash(node --input-type=module -e \"import\\('./src/services/chat.service.js'\\).then\\(m=>console.log\\('IMPORT OK:',Object.keys\\(m\\)\\)\\).catch\\(e=>console.log\\('IMPORT FAILED:', e.constructor.name+':', e.message.split\\('\\\\n'\\)[0]\\)\\)\")",
+      "Bash(node test_service_clients.js)"
+    ],
+    "additionalDirectories": [
+      "\\tmp"
+    ]
+  }
+}

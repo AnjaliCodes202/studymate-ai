@@ -1,0 +1,21 @@
+# Never copy the host's installed modules: argon2 is a native module, so these
+# are binaries built for the host OS and would be wrong inside the image.
+node_modules
+npm-debug.log
+
+# Live secrets. The container is configured from the environment (DEP-5).
+.env
+.env.*
+!.env.example
+
+# The host's uploaded files and local database. The Docker deployment starts
+# with isolated data in Docker-managed volumes and must never inherit either.
+uploads/*
+!uploads/.gitkeep
+data
+
+# Verification suites and their fixtures: not needed to run the service.
+test_*.js
+test_*.cjs
+dummy_assignment.pdf
+query.cjs

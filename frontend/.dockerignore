@@ -1,0 +1,10 @@
+node_modules
+npm-debug.log
+dist
+
+# Live secrets. VITE_API_URL is supplied as a build argument instead (FE-4).
+.env
+.env.*
+!.env.example
+
+test_*.js

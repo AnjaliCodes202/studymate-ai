@@ -1,0 +1,8 @@
+# Keeps backend/uploads/ present in a fresh clone.
+#
+# Video upload uses multer diskStorage with destination "uploads/", and multer
+# does not create its destination directory. Without this file the directory is
+# absent after a clone and the first video upload fails. Lecture upload creates
+# it on demand; video upload does not.
+#
+# The directory contents are ignored (SEC-6). This file is not.
