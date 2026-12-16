@@ -22,6 +22,20 @@ if command -v ufw >/dev/null 2>&1; then
   sudo ufw allow 443/udp >/dev/null 2>&1 || true
 fi
 
+# Oracle Cloud Ubuntu images block ports 80/443 in iptables by default.
+if command -v iptables >/dev/null 2>&1; then
+  for spec in "tcp 80" "tcp 443" "udp 443"; do
+    proto="${spec%% *}"
+    port="${spec##* }"
+    if ! sudo iptables -C INPUT -p "$proto" --dport "$port" -j ACCEPT >/dev/null 2>&1; then
+      sudo iptables -I INPUT 1 -p "$proto" --dport "$port" -j ACCEPT >/dev/null 2>&1 || true
+    fi
+  done
+  if command -v netfilter-persistent >/dev/null 2>&1; then
+    sudo netfilter-persistent save >/dev/null 2>&1 || true
+  fi
+fi
+
 if [ ! -f .env ]; then
   echo "==> Creating production .env from .env.prod.example..."
   cp .env.prod.example .env
