@@ -1,6 +1,13 @@
 import { useState } from 'react';
 
-const ChatInput = ({ onSend, disabled }) => {
+const DEFAULT_PROMPTS = ['Explain key concepts', 'Provide a quick summary'];
+
+const ChatInput = ({
+    onSend,
+    disabled,
+    placeholder = 'Ask a question about the lecture...',
+    quickPrompts = DEFAULT_PROMPTS,
+}) => {
     const [inputValue, setInputValue] = useState('');
 
     const handleSubmit = (e) => {
@@ -12,34 +19,41 @@ const ChatInput = ({ onSend, disabled }) => {
     };
 
     return (
-        <div className="p-4 bg-white border-t border-outline-variant flex flex-col gap-3 shrink-0">
+        <div className="p-3.5 bg-surface-card border-t border-border-subtle flex flex-col gap-2.5 shrink-0">
             {/* Quick Prompts */}
-            <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
-                <button onClick={() => setInputValue('Explain Gradient Descent')} className="whitespace-nowrap px-4 py-2 border border-outline-variant rounded-full text-sm hover:bg-surface-container transition-colors disabled:opacity-50" disabled={disabled}>Explain Gradient Descent</button>
-                <button onClick={() => setInputValue('What is Linear Regression?')} className="whitespace-nowrap px-4 py-2 border border-outline-variant rounded-full text-sm hover:bg-surface-container transition-colors disabled:opacity-50" disabled={disabled}>What is Linear Regression?</button>
+            <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-0.5">
+                {quickPrompts.map((promptText) => (
+                    <button
+                        key={promptText}
+                        type="button"
+                        onClick={() => setInputValue(promptText)}
+                        className="whitespace-nowrap px-3 py-1.5 border border-border-subtle bg-surface-subtle rounded-full text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:border-blue-400/40 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+                        disabled={disabled}
+                    >
+                        {promptText}
+                    </button>
+                ))}
             </div>
             
             {/* Input Form */}
             <form onSubmit={handleSubmit} className="flex items-center gap-2">
-                <button type="button" className="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors disabled:opacity-50" disabled={disabled}>
-                    <span className="material-symbols-outlined">attach_file</span>
-                </button>
-                <div className={`flex-1 flex items-center bg-surface-container border border-outline-variant rounded-xl px-4 py-3 focus-within:border-[#6b4eff] transition-colors ${disabled ? 'opacity-50' : ''}`}>
+                <div className={`flex-1 min-w-0 flex items-center bg-surface-subtle border border-border-subtle rounded-xl px-3.5 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all ${disabled ? 'opacity-50' : ''}`}>
                     <input 
                         type="text" 
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
-                        className="flex-1 bg-transparent border-none outline-none focus:ring-0 text-body-md" 
-                        placeholder="Ask a question about the lecture..." 
+                        className="w-full min-w-0 bg-transparent border-none outline-none text-xs text-on-surface placeholder:text-on-surface-variant/60 font-medium" 
+                        placeholder={placeholder} 
                         disabled={disabled}
                     />
                 </div>
                 <button 
                     type="submit" 
-                    className="p-3 bg-[#6b4eff] text-white rounded-xl shadow-sm hover:shadow-md transition-all flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-label="Send message"
+                    className="p-2.5 shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     disabled={disabled || !inputValue.trim()}
                 >
-                    <span className="material-symbols-outlined">send</span>
+                    <span className="material-symbols-outlined text-[20px]">send</span>
                 </button>
             </form>
         </div>

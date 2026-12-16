@@ -2,11 +2,13 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/context/useAuth';
 import { useTheme } from '../context/ThemeContext';
+import { useSidebar } from '../context/SidebarContext';
 
 const Navbar = ({ onToggleSidebar }) => {
     const navigate = useNavigate();
-    const { user, isAuthenticated, logout } = useAuth();
-    const { theme, isDark, toggleTheme } = useTheme();
+    const { user, logout } = useAuth();
+    const { isDark, toggleTheme } = useTheme();
+    const { isCollapsed } = useSidebar();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef(null);
 
@@ -54,31 +56,33 @@ const Navbar = ({ onToggleSidebar }) => {
     };
 
     return (
-        <header className="sticky top-0 z-40 flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 bg-surface border-b border-outline-variant md:ml-[260px] md:w-[calc(100%-260px)] transition-colors duration-200">
+        <header className={`sticky top-0 z-40 flex justify-between items-center w-full px-4 md:px-8 py-3 bg-surface/90 backdrop-blur-xl border-b border-border-subtle transition-all duration-300 ${isCollapsed ? 'md:ml-[72px] md:w-[calc(100%-72px)]' : 'md:ml-[260px] md:w-[calc(100%-260px)]'}`}>
             <div className="flex items-center gap-3">
                 <button 
                     type="button"
                     onClick={onToggleSidebar}
                     aria-label="Toggle navigation menu"
-                    className="md:hidden p-2 hover:bg-surface-container-high rounded-full text-on-surface-variant transition-colors flex items-center justify-center"
+                    className="md:hidden p-2 hover:bg-surface-container rounded-md text-on-surface-variant transition-colors flex items-center justify-center cursor-pointer"
                 >
-                    <span className="material-symbols-outlined text-[22px]">menu</span>
+                    <span className="material-symbols-outlined text-[20px]">menu</span>
                 </button>
-                <div className="hidden md:flex items-center bg-surface-container px-4 py-2 rounded-full border border-outline-variant focus-within:border-primary transition-all">
-                    <span className="material-symbols-outlined text-outline">search</span>
-                    <input className="bg-transparent border-none focus:ring-0 text-body-sm w-64 ml-2" placeholder="Search resources..." type="text" />
+                <div className="hidden md:flex items-center bg-surface-subtle/70 px-3 py-1.5 rounded-xl border border-border-subtle focus-within:border-violet-500/60 transition-colors">
+                    <span className="material-symbols-outlined text-outline text-base">search</span>
+                    <input className="bg-transparent border-none focus:ring-0 text-xs w-64 ml-2 text-on-surface placeholder:text-on-surface-variant/60 outline-none" placeholder="Search lectures, notes, assignments..." type="text" />
                 </div>
             </div>
-            <div className="flex items-center gap-3">
-                <div className="hidden sm:flex items-center gap-2 bg-on-tertiary-container/5 px-3 py-1.5 rounded-lg border border-outline-variant/30 min-w-0">
-                    <div className="w-2 h-2 rounded-full bg-tertiary animate-pulse shrink-0"></div>
-                    <span className="font-label-sm text-label-sm text-tertiary truncate" title="Google Classroom Synced">Google Classroom Synced</span>
+            <div className="flex items-center gap-2.5">
+                <div className="hidden sm:flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-full min-w-0">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></div>
+                    <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 truncate" title="Google Classroom Synced">Classroom Synced</span>
                 </div>
 
                 {/* Notifications */}
-                <button className="p-2 hover:bg-surface-container-high rounded-full text-on-surface-variant relative transition-colors">
-                    <span className="material-symbols-outlined text-[20px]">notifications</span>
-                    <span className="absolute top-2 right-2 w-2 h-2 bg-error rounded-full border-2 border-surface"></span>
+                <button 
+                    aria-label="Notifications"
+                    className="p-2 hover:bg-surface-subtle rounded-xl text-on-surface-variant hover:text-on-surface relative transition-colors cursor-pointer"
+                >
+                    <span className="material-symbols-outlined text-[19px]">notifications</span>
                 </button>
 
                 {/* Theme Toggle Button */}
@@ -88,9 +92,9 @@ const Navbar = ({ onToggleSidebar }) => {
                     id="theme-toggle-button"
                     aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
                     title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-                    className="p-2 hover:bg-surface-container-high rounded-full text-on-surface-variant transition-colors flex items-center justify-center"
+                    className="w-9 h-9 flex items-center justify-center hover:bg-surface-subtle rounded-xl text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer border border-border-subtle"
                 >
-                    <span className="material-symbols-outlined text-[20px]">
+                    <span className="material-symbols-outlined text-[18px]">
                         {isDark ? 'light_mode' : 'dark_mode'}
                     </span>
                 </button>
@@ -104,17 +108,17 @@ const Navbar = ({ onToggleSidebar }) => {
                         aria-expanded={isMenuOpen}
                         aria-haspopup="true"
                         onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        className={`p-1 rounded-full text-on-surface-variant transition-all flex items-center justify-center hover:bg-surface-container-high ${
-                            isMenuOpen ? 'ring-2 ring-primary/40 bg-surface-container' : ''
+                        className={`p-0.5 rounded-full transition-all flex items-center justify-center hover:opacity-90 cursor-pointer ${
+                            isMenuOpen ? 'ring-2 ring-violet-500' : ''
                         }`}
                         title={displayName}
                     >
                         {user ? (
-                            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 text-primary font-bold flex items-center justify-center text-xs shadow-2xs">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#8942E5] to-[#AC6AFF] text-white font-bold flex items-center justify-center text-xs shadow-sm">
                                 {initials}
                             </div>
                         ) : (
-                            <span className="material-symbols-outlined text-[26px]">account_circle</span>
+                            <span className="material-symbols-outlined text-[24px]">account_circle</span>
                         )}
                     </button>
 
@@ -123,19 +127,19 @@ const Navbar = ({ onToggleSidebar }) => {
                         <div
                             role="menu"
                             aria-orientation="vertical"
-                            className="menu-dropdown-enter absolute right-0 top-full mt-2 w-64 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl p-2.5 z-50"
+                            className="menu-dropdown-enter absolute right-0 top-full mt-2 w-64 bg-surface-card border border-border-subtle rounded-2xl shadow-xl p-2 z-50"
                         >
                             {/* User Info Header */}
                             {user ? (
-                                <div className="p-3 mb-1.5 bg-surface-container rounded-xl flex items-center gap-3 border border-outline-variant/40">
-                                    <div className="w-10 h-10 rounded-full bg-primary text-white font-bold flex items-center justify-center text-sm shadow-sm shrink-0">
+                                <div className="p-3 mb-1.5 bg-surface-subtle rounded-xl flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#8942E5] to-[#AC6AFF] text-white font-bold flex items-center justify-center text-sm shadow-sm shrink-0">
                                         {initials}
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="text-xs font-bold text-on-surface truncate" title={displayName}>
                                             {displayName}
                                         </p>
-                                        <p className="text-[10px] text-on-surface-variant truncate" title={user.email}>
+                                        <p className="text-[10px] text-on-surface-variant truncate font-medium" title={user.email}>
                                             {user.email || 'Signed in'}
                                         </p>
                                     </div>

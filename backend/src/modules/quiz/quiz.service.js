@@ -38,6 +38,8 @@ export const findQuizForLecture = (lectureId) => Quiz.findOne({ lectureId });
 /** One quiz by id, or null. The caller resolves ownership through it. */
 export const findQuizById = (quizId) => Quiz.findById(quizId);
 
+const inFlightQuizzes = new Map();
+
 /**
  * Generates and stores a quiz from a lecture's structured summary.
  *
@@ -46,36 +48,58 @@ export const findQuizById = (quizId) => Quiz.findById(quizId);
  * message the controller produced before, so the API is unchanged.
  */
 export const generateQuizForLecture = async (lectureId, structuredSummary) => {
-    let questions;
-    let modelName;
-    try {
-        logger.info({ lectureId }, 'Sending summary to FastAPI for Quiz generation');
-        const response = await aiClient.post('/api/v1/quiz/generate', {
-            summary: structuredSummary
-        });
-
-        if (response.status === 200 && response.data.questions) {
-            questions = response.data.questions;
-            modelName = response.data.model;
-        } else {
-            throw new Error('Invalid response from AI service');
-        }
-    } catch (error) {
-        logger.error({ err: error, lectureId }, 'FastAPI error during quiz generation');
-        throw new AppError('AI Quiz Generation failed.', 500);
+    const key = String(lectureId);
+    if (inFlightQuizzes.has(key)) {
+        return inFlightQuizzes.get(key);
     }
 
-    const quiz = new Quiz({
-        lectureId,
-        questions,
-        metadata: {
-            sourceType: 'lecture',
-            model: modelName || 'qwen2.5:3b'
-        }
-    });
+    const task = (async () => {
+        let questions;
+        let modelName;
+        try {
+            logger.info({ lectureId }, 'Sending summary to FastAPI for Quiz generation');
+            const response = await aiClient.post('/api/v1/quiz/generate', {
+                summary: structuredSummary
+            });
 
-    await quiz.save();
-    return quiz;
+            if (response.status === 200 && response.data.questions) {
+                questions = response.data.questions;
+                modelName = response.data.model;
+            } else {
+                throw new Error('Invalid response from AI service');
+            }
+        } catch (error) {
+            logger.error({ err: error, lectureId }, 'FastAPI error during quiz generation');
+            throw new AppError('AI Quiz Generation failed.', 500);
+        }
+
+        const quiz = new Quiz({
+            lectureId,
+            questions,
+            metadata: {
+                sourceType: 'lecture',
+                model: modelName || 'qwen2.5:3b'
+            }
+        });
+
+        try {
+            await quiz.save();
+            return quiz;
+        } catch (error) {
+            if (error?.code === 11000) {
+                const existing = await findQuizForLecture(lectureId);
+                if (existing) return existing;
+            }
+            throw error;
+        }
+    })();
+
+    inFlightQuizzes.set(key, task);
+    try {
+        return await task;
+    } finally {
+        inFlightQuizzes.delete(key);
+    }
 };
 
 /**

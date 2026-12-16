@@ -196,12 +196,12 @@ const DeadlineCalendar = ({ initialAssignments = null }) => {
         new Date().getFullYear() === year && new Date().getMonth() === month;
 
     return (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 shadow-sm flex flex-col gap-4">
+        <div className="anime-hud-card p-5 flex flex-col gap-4">
             {/* Header: Title, Month Navigation */}
-            <div className="flex items-center justify-between pb-3 border-b border-outline-variant/60">
+            <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
                 <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-[22px]">calendar_month</span>
-                    <h4 className="font-headline-sm font-bold text-on-surface">Calendar</h4>
+                    <span className="material-symbols-outlined text-rose-500 dark:text-rose-400 text-[20px]">calendar_month</span>
+                    <h4 className="font-bold text-sm text-on-surface">Calendar</h4>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -209,7 +209,7 @@ const DeadlineCalendar = ({ initialAssignments = null }) => {
                         <button
                             type="button"
                             onClick={handleResetToday}
-                            className="text-[11px] font-semibold text-primary px-2 py-0.5 rounded-full hover:bg-primary/10 transition-colors"
+                            className="text-[11px] font-semibold text-rose-500 dark:text-rose-400 px-2 py-0.5 rounded-full hover:bg-rose-500/10 transition-colors"
                         >
                             Today
                         </button>
@@ -273,38 +273,44 @@ const DeadlineCalendar = ({ initialAssignments = null }) => {
                             onMouseLeave={() => setHoveredDateKey(null)}
                             className="relative flex justify-center items-center py-0.5"
                         >
-                            <button
-                                type="button"
-                                tabIndex={hasDeadlines ? 0 : -1}
-                                onClick={() => {
-                                    if (hasDeadlines && dayAssignments[0]?._id) {
-                                        navigate('/assignments', {
-                                            state: { selectedId: dayAssignments[0]._id }
-                                        });
-                                    }
-                                }}
-                                className={`
-                                    w-8 h-8 rounded-full flex flex-col items-center justify-center text-xs transition-all relative
-                                    ${!item.isCurrentMonth ? 'text-on-surface-variant/35' : 'text-on-surface'}
-                                    ${isToday && !hasDeadlines ? 'ring-2 ring-primary/40 font-bold bg-primary/5 text-primary' : ''}
-                                    ${hasDeadlines ? (
-                                        isNearUrgent
-                                            ? 'bg-amber-500/20 text-amber-900 font-bold border border-amber-500/50 shadow-sm hover:scale-110 cursor-pointer'
-                                            : 'bg-primary/15 text-primary font-bold border border-primary/30 shadow-sm hover:scale-110 cursor-pointer'
-                                    ) : 'hover:bg-surface-container'}
-                                `}
-                            >
-                                <span>{item.dayNumber}</span>
+                            {item.isCurrentMonth ? (
+                                <button
+                                    type="button"
+                                    tabIndex={hasDeadlines ? 0 : -1}
+                                    onClick={() => {
+                                        if (hasDeadlines && dayAssignments[0]?._id) {
+                                            navigate('/assignments', {
+                                                state: { selectedId: dayAssignments[0]._id }
+                                            });
+                                        }
+                                    }}
+                                    className={`
+                                        w-8 h-8 rounded-full flex flex-col items-center justify-center text-xs transition-all relative
+                                        text-on-surface
+                                        ${isToday && !hasDeadlines ? 'ring-2 ring-primary/40 font-bold bg-primary/5 text-primary' : ''}
+                                        ${hasDeadlines ? (
+                                            isNearUrgent
+                                                ? 'bg-amber-500/20 text-amber-900 font-bold border border-amber-500/50 shadow-sm hover:scale-110 cursor-pointer'
+                                                : 'bg-primary/15 text-primary font-bold border border-primary/30 shadow-sm hover:scale-110 cursor-pointer'
+                                        ) : 'hover:bg-surface-container'}
+                                    `}
+                                >
+                                    <span>{item.dayNumber}</span>
 
-                                {/* Urgency Dot Indicator */}
-                                {hasDeadlines && (
-                                    <span
-                                        className={`absolute bottom-0.5 w-1.5 h-1.5 rounded-full ${
-                                            isNearUrgent ? 'bg-amber-600 animate-pulse' : 'bg-primary'
-                                        }`}
-                                    />
-                                )}
-                            </button>
+                                    {/* Urgency Dot Indicator */}
+                                    {hasDeadlines && (
+                                        <span
+                                            className={`absolute bottom-0.5 w-1.5 h-1.5 rounded-full ${
+                                                isNearUrgent ? 'bg-amber-600 animate-pulse' : 'bg-primary'
+                                            }`}
+                                        />
+                                    )}
+                                </button>
+                            ) : (
+                                <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs text-on-surface-variant/35">
+                                    {item.dayNumber}
+                                </span>
+                            )}
 
                             {/* Hover Tooltip / Popover showing Subject & Assignment info */}
                             {hasDeadlines && isHovered && (

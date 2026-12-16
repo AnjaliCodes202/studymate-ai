@@ -80,6 +80,12 @@ export const serveUpload = catchAsync(async (req, res, next) => {
         return next(new AppError('Not authorized to access this file', 403));
     }
 
+    // Allow authenticated cross-origin <img> / media tags from the frontend dev/prod origin
+    // (after session/ownership validation passes). Guarded for unit test mocks lacking setHeader.
+    if (typeof res.setHeader === 'function') {
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    }
+
     return res.sendFile(path.join(UPLOAD_DIR, filename), (err) => {
         if (err && !res.headersSent) {
             next(new AppError('File not found', 404));

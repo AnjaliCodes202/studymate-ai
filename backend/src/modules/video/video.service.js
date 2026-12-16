@@ -1,6 +1,8 @@
 import { Video } from './video.model.js';
 import { TranscriptSegment } from './transcriptSegment.model.js';
 import AppError from '../../utils/AppError.js';
+import * as videoAiService from '../../services/ai/videoAi.service.js';
+import logger from '../../utils/logger.js';
 
 // Ownership for videos follows the same model as lecture.service.js: a video
 // belongs to the user recorded in `uploadedBy`, and every read of a single
@@ -45,6 +47,62 @@ export const getVideoStatus = async (id, userId) => {
 
 export const getTranscript = async (videoId) => {
     return await TranscriptSegment.find({ videoId }).sort('start').lean();
+};
+
+const inFlightTranscriptFetches = new Map();
+
+/**
+ * Ensures a YouTube video has transcript segments persisted in MongoDB (and
+ * indexed in Qdrant) on demand if the background job previously saved zero
+ * segments or hasn't extracted them yet.
+ */
+export const ensureYoutubeTranscript = async (video) => {
+    if (!video?._id) return [];
+
+    const existing = await getTranscript(video._id);
+    if (existing.length > 0) return existing;
+
+    if (video.type !== 'youtube' || !video.url) return [];
+
+    const key = String(video._id);
+    if (inFlightTranscriptFetches.has(key)) {
+        return inFlightTranscriptFetches.get(key);
+    }
+
+    const task = (async () => {
+        try {
+            const aiResponse = await videoAiService.processVideo(key, video.url, {
+                userId: video.uploadedBy,
+                subjectId: video.subjectId
+            });
+            const fetched = Array.isArray(aiResponse?.transcript) ? aiResponse.transcript : [];
+            if (fetched.length > 0) {
+                await TranscriptSegment.deleteMany({ videoId: video._id });
+                await TranscriptSegment.insertMany(
+                    fetched.map((seg) => ({
+                        videoId: video._id,
+                        start: seg.start,
+                        end: seg.end,
+                        text: seg.text
+                    }))
+                );
+                await Video.findByIdAndUpdate(video._id, {
+                    status: 'completed',
+                    processingStage: 'completed',
+                    progress: 100
+                });
+            }
+            return await getTranscript(video._id);
+        } catch (err) {
+            logger.warn({ videoId: key, errMessage: err.message }, 'On-demand YouTube transcript fetch failed');
+            return [];
+        } finally {
+            inFlightTranscriptFetches.delete(key);
+        }
+    })();
+
+    inFlightTranscriptFetches.set(key, task);
+    return task;
 };
 
 // Restores a transcript snapshot after a failed replacement. The snapshot keeps

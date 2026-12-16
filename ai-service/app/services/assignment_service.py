@@ -1,3 +1,4 @@
+import asyncio
 import re
 import logging
 import datetime
@@ -48,7 +49,7 @@ async def extract_assignment_questions(file_url: str) -> dict:
     # AI-3: routed by detected format. Assignments share the gateway's upload
     # filter with lectures, so they can now receive DOCX and PPTX too; sending
     # those to the PDF loader would fail the way lectures used to.
-    result = load_document(file_url)
+    result = await asyncio.to_thread(load_document, file_url)
     raw_text = result["raw_text"]
     
     logger.info("Performing deterministic chunking...")
@@ -62,13 +63,14 @@ async def extract_assignment_questions(file_url: str) -> dict:
     chain, parser = get_assignment_extraction_chain()
     
     try:
-        response = chain.invoke({
+        response = await chain.ainvoke({
             "chunks": chunks_str,
             "instructions": instructions,
             "format_instructions": parser.get_format_instructions()
         })
         
         # Add metadata manually
+        response["rawText"] = raw_text
         response["extractionMetadata"] = {
             "parserVersion": "1.0",
             "extractionMethod": "hybrid-deterministic-llm",

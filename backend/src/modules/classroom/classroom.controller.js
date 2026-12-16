@@ -3,9 +3,8 @@ import logger from '../../utils/logger.js';
 import * as classroomService from './classroom.service.js';
 
 const getFrontendUrl = () => {
-    const raw = process.env.FRONTEND_URL || 'http://localhost:8080';
-    const first = raw.split(',')[0].trim();
-    return first === 'http://localhost:5173' ? 'http://localhost:8080' : first;
+    const raw = process.env.FRONTEND_URL || 'http://localhost:5173';
+    return raw.split(',')[0].trim();
 };
 
 /**
@@ -85,6 +84,7 @@ export const startSync = catchAsync(async (req, res) => {
 });
 
 export const getSyncStatus = catchAsync(async (req, res) => {
+    await classroomService.closeAbandonedRuns(req.user._id);
     const syncRun = await classroomService.getLatestSyncRun(req.user._id);
     if (!syncRun) {
         return res.status(200).json({ success: true, data: { hasRun: false } });

@@ -32,103 +32,86 @@ const LectureCard = ({ id, title, date, pages, type = 'lecture' }) => {
 
     return (
         <div 
-            ref={cardRef}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
-            className="group relative rounded-2xl bg-white dark:bg-[#12101f] border border-outline-variant/60 dark:border-white/10 p-5 sm:p-6 shadow-sm hover:shadow-xl dark:hover:shadow-primary/5 transition-all duration-300 ease-out overflow-hidden"
+            className="anime-hud-card p-5 sm:p-6 transition-all duration-200"
         >
-            {/* Ambient Refractive Glare that tracks pointer */}
-            {mousePos.active && (
-                <div 
-                    className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 opacity-100"
-                    style={{
-                        background: `radial-gradient(450px circle at ${mousePos.x}px ${mousePos.y}px, rgba(124, 92, 252, 0.12), transparent 60%)`
-                    }}
-                />
-            )}
-
-            {/* Top Specular Rim */}
-            <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-primary/30 dark:via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-            <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
                 {/* Information */}
                 <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className="w-2 h-2 rounded-full bg-primary/70 animate-pulse" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                            {type === 'video' ? 'Video Lecture' : 'Classroom Material'}
+                    <div className="flex items-center gap-2 mb-1.5">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-rose-500 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
+                            {type === 'video' ? 'Interactive Video' : 'Lecture Document'}
                         </span>
                     </div>
 
                     <h4 
-                        className="font-headline-sm text-base sm:text-lg font-bold text-on-surface group-hover:text-primary transition-colors cursor-pointer truncate" 
+                        className="text-base sm:text-lg font-bold text-on-surface hover:text-rose-500 transition-colors cursor-pointer truncate" 
                         title={title} 
                         onClick={() => navigate(basePath)}
                     >
                         {title}
                     </h4>
 
-                    <div className="flex flex-wrap items-center gap-4 mt-2.5 text-xs text-on-surface-variant font-medium">
-                        <span className="flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[16px] text-primary/70">calendar_today</span> 
+                    <div className="flex flex-wrap items-center gap-3.5 mt-2 text-xs text-on-surface-variant font-medium">
+                        <span className="flex items-center gap-1.5 text-[11px]">
+                            <span className="material-symbols-outlined text-[15px] text-on-surface-variant">calendar_today</span> 
                             {date}
                         </span>
                         {typeof pages === 'number' && type !== 'video' && (
-                            <span className="flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-[16px] text-cyan-500/80">description</span> 
+                            <span className="flex items-center gap-1.5 text-[11px]">
+                                <span className="material-symbols-outlined text-[15px] text-on-surface-variant">description</span> 
                                 {pages} {pages === 1 ? 'page' : 'pages'}
                             </span>
                         )}
                         {type === 'video' && (
-                            <span className="flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-[16px] text-amber-500">play_circle</span> 
-                                Interactive Stream
+                            <span className="flex items-center gap-1.5 text-[11px] text-lime-500 dark:text-lime-400 font-semibold">
+                                <span className="material-symbols-outlined text-[15px]">play_circle</span> 
+                                Timestamped Stream
                             </span>
                         )}
                     </div>
                 </div>
 
-                {/* Tactile Action Tools */}
+                {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                     <button 
                         type="button"
                         onClick={() => navigate(basePath)} 
                         title="View Structured Notes & Summary"
-                        className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl border border-outline-variant/60 dark:border-white/10 hover:border-primary/40 bg-surface-container/40 dark:bg-white/[0.04] hover:bg-surface-container dark:hover:bg-white/[0.08] text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                        className="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:border-rose-500/40 hover:bg-rose-500/5 text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-[18px] text-primary">
+                        <span className="material-symbols-outlined text-[16px]">
                             {type === 'video' ? 'play_arrow' : 'notes'}
                         </span>
-                        <span className="sm:hidden">Notes</span>
+                        <span>Notes</span>
                     </button>
 
                     <button 
                         type="button"
                         onClick={() => navigate(`/flashcards/${id}`)} 
-                        title="Practice 3D Flashcards"
-                        className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl border border-outline-variant/60 dark:border-white/10 hover:border-cyan-400/40 bg-surface-container/40 dark:bg-white/[0.04] hover:bg-surface-container dark:hover:bg-white/[0.08] text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                        title="Practice Flashcards"
+                        className="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:border-rose-500/40 hover:bg-rose-500/5 text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-[18px] text-cyan-400">style</span>
-                        <span className="sm:hidden">Cards</span>
+                        <span className="material-symbols-outlined text-[16px]">style</span>
+                        <span>Cards</span>
                     </button>
 
                     <button 
                         type="button"
                         onClick={() => navigate(`/quiz/lecture/${id}`)} 
-                        title="Take AI Practice Quiz"
-                        className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl border border-outline-variant/60 dark:border-white/10 hover:border-violet-400/40 bg-surface-container/40 dark:bg-white/[0.04] hover:bg-surface-container dark:hover:bg-white/[0.08] text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                        title="Take Practice Quiz"
+                        className="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-border-subtle bg-surface hover:border-rose-500/40 hover:bg-rose-500/5 text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-[18px] text-violet-400">quiz</span>
-                        <span className="sm:hidden">Quiz</span>
+                        <span className="material-symbols-outlined text-[16px]">quiz</span>
+                        <span>Quiz</span>
                     </button>
 
                     <button 
                         type="button"
                         onClick={() => navigate(`${basePath}/chat`)} 
                         title="Ask AI Study Partner"
-                        className="flex-1 sm:flex-initial px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary/90 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md shadow-primary/20 hover:scale-[1.02] active:scale-[0.98]"
+                        className="flex-1 sm:flex-initial px-3.5 py-1.5 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm shadow-rose-500/20 active:scale-[0.99] cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-[18px]">chat</span>
+                        <span className="material-symbols-outlined text-[16px]">chat</span>
                         <span>Ask AI</span>
                     </button>
                 </div>

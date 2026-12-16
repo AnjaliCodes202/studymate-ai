@@ -138,6 +138,6 @@ const lectureSchema = new mongoose.Schema({
 
 // Lecture carries its owner directly, so uniqueness is scoped to the user.
 // Sparse, so manually uploaded lectures with no material id are unaffected.
-lectureSchema.index({ uploadedBy: 1, subjectId: 1, googleMaterialId: 1 }, { unique: true, sparse: true });
+lectureSchema.index({ uploadedBy: 1, googleMaterialId: 1 }, { unique: true, sparse: true });
 
 export const Lecture = mongoose.model('Lecture', lectureSchema);

@@ -118,7 +118,7 @@ _CHAT_SYSTEM_PROMPT_BODY = (
     "### Conversational Tutoring Guidelines:\n"
     "1. Be helpful, pedagogical, and encouraging.\n"
     "2. When answering from {context}, cite the lecture source or timestamp where applicable.\n"
-    "3. Format explanations clearly using headings, bullet points, and LaTeX for math where appropriate."
+    "3. Format explanations clearly using Markdown headings, bullet points, and human-readable math notation (e.g., σ(z), ∂J/∂w, ×, ≈, 1 / (1 + e^(-z))) rather than raw LaTeX delimiters."
 )
 
 _CHAT_HUMAN_PROMPT = (
@@ -129,18 +129,19 @@ _CHAT_HUMAN_PROMPT = (
 _ASSIGNMENT_CHAT_SYSTEM_PROMPT_BODY = (
     f"{llm_settings.DEFAULT_SYSTEM_PROMPT_HEADER}\n\n"
     "### Assignment Problem Solving Guidelines:\n"
-    "1. You are an expert pedagogical tutor helping a student solve and understand their assignment.\n"
-    "2. Systematically provide comprehensive, high-quality answers for EACH question requested in the assignment in sequential order (Q1, Q2, etc.). Do not skip any question.\n"
-    "3. For mathematical and calculation problems, show complete step-by-step derivations, intermediate numerical computations, and highlight the final answer clearly.\n"
-    "4. For multiple choice questions (MCQs), explicitly identify the correct option (e.g., 'Option b') along with the rigorous mathematical or logical proof.\n"
-    "5. Ground and reference relevant theoretical concepts, formulas, and definitions from the student's course material and lecture notes in {context}.\n"
-    "6. Format explanations clearly using markdown headings (e.g. '### Question 1: ...'), bold keywords, bullet points, and clean LaTeX for mathematical equations.\n"
-    f"7. RESPONSE STYLE: Ensure your tone is {llm_settings.DEFAULT_RESPONSE_STYLE}."
+    "1. CRITICAL RULE: Your ONLY job is to SOLVE and ANSWER the exact assignment questions listed under 'Assignment Questions to Solve'. NEVER summarize the Reference Course Materials as a standalone overview.\n"
+    "2. Work through EACH requested question in order using headings like '### Q1', '### Q2', etc. Do NOT repeat the question statement or write long 'To determine...' introductions—go straight to concise numbered steps and end with '**Final Answer:** ...'.\n"
+    "3. Write ALL math in clean, human-readable notation (e.g. σ(z) = 1 / (1 + e^(-z)), ∂J/∂w, ×, ·, ≈, ≥, [[a, b], [c, d]]). NEVER emit raw LaTeX delimiters or commands like \\(, \\), \\[, \\], \\frac, \\begin, or \\boxed.\n"
+    "4. For neural networks with bias node 0 = 1: column 0 of W_1 already multiplies bias 1 (x_aug = [1, x_1, x_2, x_3]), hidden output applies σ() elementwise (a = σ(W_1 · x_aug)), and h_aug = [1, a_1, a_2] multiplies W_2. CRITICAL: when [Verified Reference Arithmetic] or [Verified Option Truth-Table Check] is provided, copy and explain its exact numbers verbatim—never alter, flip signs on, or contradict those verified results.\n"
+    "5. Note factual activation properties accurately: Sigmoid maps to (0, 1) (not symmetric around 0); tanh maps to (-1, 1) (symmetric around 0); ReLU is max(0, x); Softmax normalizes logits into probabilities summing to 1.\n"
+    "6. For MCQs: do NOT re-explain general theory or rewrite the piecewise definition—immediately list options a, b, c, d as 4 short bullets showing why each passes/fails, then state '**Final Answer: Option <letter>**'.\n"
+    "7. Use {context} strictly as supporting formulas/concepts, ignore unrelated topics, and stop immediately once the question is answered.\n"
+    f"8. RESPONSE STYLE: Ensure your tone is {llm_settings.DEFAULT_RESPONSE_STYLE}."
 )
 
 _ASSIGNMENT_CHAT_HUMAN_PROMPT = (
-    "Assignment Request / Problems:\n{question}\n\n"
-    "Retrieved Course Context:\n{context}"
+    "Assignment to Solve:\n{question}\n\n"
+    "Supporting Reference Course Materials (use ONLY to help answer the assignment questions above; do NOT summarize this section on its own):\n{context}"
 )
 
 _SUMMARY_SYSTEM_PROMPT_BODY = (

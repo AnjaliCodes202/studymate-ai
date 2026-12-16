@@ -42,3 +42,5 @@ export const reindexLecture = async (lectureId) => {
     const response = await api.post(`/lectures/${lectureId}/reindex`);
     return response.data;
 };
+
+export const isLecturePending = (status) => ['uploaded', 'queued', 'processing'].includes(status);

@@ -7,6 +7,7 @@ const assignmentSchema = new mongoose.Schema({
     dueDate: Date,
     points: Number,
     fileUrl: String,
+    localFileUrl: String,
     cloudinaryPublicId: String,
     status: { 
         type: String, 
@@ -14,17 +15,27 @@ const assignmentSchema = new mongoose.Schema({
         default: 'uploaded'
     },
     instructions: String,
+    extractedText: String,
+    extractedImages: [{
+        filename: String,
+        url: String,
+        page: Number,
+        imageIndex: Number,
+        marker: String
+    }],
     questions: [{
         questionNumber: String,
         text: String,
         points: Number,
         type: { type: String, enum: ['theory', 'coding', 'math', 'mcq'], required: true },
-        mcqOptions: [String]
+        mcqOptions: [String],
+        imageUrls: [String]
     }],
     extractionMetadata: {
         parserVersion: String,
         extractionMethod: String,
-        extractedAt: Date
+        extractedAt: Date,
+        imagesChecked: Boolean
     },
     jobId: String,
     errorDetails: String,

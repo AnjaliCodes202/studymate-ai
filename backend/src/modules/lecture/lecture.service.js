@@ -4,6 +4,7 @@ import { FlashcardDeck } from '../flashcard/flashcard.model.js';
 import Conversation from '../chat/chat.model.js';
 import AppError from '../../utils/AppError.js';
 import aiClient from '../../services/ai/ai.client.js';
+import { lectureQueue } from '../../queue/lecture.queue.js';
 import logger from '../../utils/logger.js';
 // ARCH-3 gave this a second caller (the video worker), so the gateway's public
 // address moved to one module rather than being defined here and again there.
@@ -191,6 +192,41 @@ export const markLectureQueued = async (id, jobId) =>
         jobId
     });
 
+/**
+ * Triggers on-demand RAG ingestion and summary generation for a single lecture
+ * when a student opens it, avoiding background work on unopened documents.
+ * Uses a deterministic jobId so repeated page opens collapse onto one job.
+ */
+export const ensureLectureQueued = async (lecture) => {
+    if (!lecture?.fileUrl) return false;
+
+    const needsInitialProcessing = lecture.status === 'uploaded'
+        || (lecture.status === 'failed' && !lecture.cleanText);
+    if (!needsInitialProcessing) return false;
+
+    const job = await lectureQueue.add(
+        'process-lecture',
+        { lectureId: lecture._id.toString() },
+        {
+            jobId: `process_${lecture._id}`,
+            removeOnFail: true
+        }
+    );
+
+    await Lecture.findByIdAndUpdate(lecture._id, {
+        status: 'queued',
+        progress: 0,
+        processingStage: 'queued_on_demand',
+        jobId: job.id
+    });
+
+    lecture.status = 'queued';
+    lecture.progress = 0;
+    lecture.processingStage = 'queued_on_demand';
+    lecture.jobId = job.id;
+    return true;
+};
+
 export const getLectureStatus = async (id, userId) => {
     const lecture = await Lecture.findById(id).select('status progress processingStage uploadedBy');
     if (!lecture) {
@@ -223,10 +259,12 @@ export const generateStructuredSummary = async (lecture) => {
 
     let result;
     try {
+        // Long Map-Reduce summaries on local LLMs should not multiply timeouts by
+        // retrying three times behind the worker's back.
         const response = await aiClient.post('/api/v1/summary/generate', {
             text: lecture.cleanText,
             source_type: 'lecture'
-        });
+        }, { retry: false });
         result = response.data;
     } catch (error) {
         // A transport failure or a 5xx. `fetch` used to surface these as a body

@@ -3,7 +3,6 @@ import subprocess
 import tempfile
 import time
 import psutil
-from faster_whisper import WhisperModel
 import os
 import logging
 
@@ -19,6 +18,8 @@ _model = None
 def get_whisper_model():
     global _model
     if _model is None:
+        from faster_whisper import WhisperModel
+
         ram_before = psutil.virtual_memory().available / (1024 * 1024)
         logger.info(f"Available RAM before loading Whisper: {ram_before:.2f} MB")
         logger.info("Loading faster-whisper model (tiny)...")

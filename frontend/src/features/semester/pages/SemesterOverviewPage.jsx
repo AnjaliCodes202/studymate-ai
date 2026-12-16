@@ -60,23 +60,26 @@ const SemesterOverviewPage = () => {
         }
     };
     return (
-        <div className="space-y-gutter">
-            <section className="mb-10">
-                <nav className="flex items-center gap-2 text-label-sm text-outline mb-3">
-                    <Link to="/dashboard" className="hover:text-primary">Home</Link>
-                    <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-                    <span className="text-primary font-semibold">
+        <div className="space-y-6">
+            <section className="pb-6 border-b border-border-subtle">
+                <nav className="flex items-center gap-2 text-xs text-on-surface-variant font-medium mb-3">
+                    <Link to="/dashboard" className="hover:text-rose-500 transition-colors">Home</Link>
+                    <span className="text-on-surface-variant/40">/</span>
+                    <span className="text-on-surface font-semibold">
                         {activeSemester ? `Semester ${activeSemester.number}` : 'Semester'}
                     </span>
                 </nav>
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
-                        <h2 className="font-headline-lg text-headline-lg">{heading}</h2>
-                        <p className="font-body-md text-on-surface-variant mt-2 max-w-2xl">Your subjects for this semester.</p>
+                        <h2 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">{heading}</h2>
+                        <p className="text-xs sm:text-sm text-on-surface-variant mt-1.5 max-w-2xl font-normal">
+                            Curated academic syllabus, lecture notes, and study resources for this term.
+                        </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-3">
                     {allSemesters.length > 0 && (
                         <button
+                            type="button"
                             onClick={async () => {
                                 const num = prompt("Enter semester number to switch to or create (e.g. 6):");
                                 if (num && !isNaN(parseInt(num))) {
@@ -89,17 +92,20 @@ const SemesterOverviewPage = () => {
                                     }
                                 }
                             }}
-                            className="flex items-center gap-2 px-4 py-2 border border-outline-variant text-on-surface rounded-lg font-label-md shadow-sm hover:bg-surface-container-low transition-colors"
+                            className="flex items-center gap-2 px-4 py-2.5 border border-border-subtle bg-surface-card hover:bg-surface-subtle hover:border-blue-400/40 text-on-surface rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
                         >
-                            <span className="material-symbols-outlined">swap_horiz</span> Change Semester
+                            <span className="material-symbols-outlined text-[17px] text-blue-500">swap_horiz</span>
+                            <span>Change Term</span>
                         </button>
                     )}
                     {allSemesters.length > 0 && (
                         <button
+                            type="button"
                             onClick={() => setIsAddOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg font-label-md shadow-sm hover:bg-primary/90 transition-colors"
+                            className="btn-cobalt text-xs"
                         >
-                            <span className="material-symbols-outlined">add</span> Add Subject
+                            <span className="material-symbols-outlined text-[17px]">add</span>
+                            <span>Add Subject</span>
                         </button>
                     )}
                     </div>
@@ -107,19 +113,19 @@ const SemesterOverviewPage = () => {
             </section>
 
             {isLoading && (
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 shadow-sm text-center">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
-                    <p className="font-body-md text-on-surface-variant mt-3">Loading subjects…</p>
+                <div className="anime-hud-card p-12 text-center">
+                    <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent mx-auto"></div>
+                    <p className="text-xs text-on-surface-variant mt-3 font-medium">Loading syllabus…</p>
                 </div>
             )}
 
             {!isLoading && error && (
-                <div className="bg-surface-container-lowest border border-error/40 rounded-xl p-8 shadow-sm text-center">
-                    <span className="material-symbols-outlined text-error text-[32px]">error</span>
-                    <p className="font-body-md text-on-surface mt-2">{error}</p>
+                <div className="anime-hud-card p-8 text-center border-red-500/40">
+                    <span className="material-symbols-outlined text-red-500 text-[28px]">error</span>
+                    <p className="text-xs text-on-surface mt-2 font-medium">{error}</p>
                     <button
                         onClick={load}
-                        className="mt-4 px-4 py-2 border border-outline-variant rounded-lg font-label-md hover:bg-surface-container-low transition-colors"
+                        className="mt-4 px-4 py-2 border border-border-subtle rounded-xl text-xs font-semibold hover:bg-surface-subtle transition-colors cursor-pointer"
                     >
                         Try again
                     </button>
@@ -127,45 +133,62 @@ const SemesterOverviewPage = () => {
             )}
 
             {!isLoading && !error && filteredSubjects.length === 0 && (
-                <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 shadow-sm text-center">
-                    <span className="material-symbols-outlined text-on-surface-variant text-[32px]">book_2</span>
-                    <h3 className="font-headline-sm mt-2">Subjects</h3>
-                    <p className="font-body-md text-on-surface-variant mt-1">
-                        No subjects yet. Add one below, or import your courses from Google Classroom.
+                <div className="anime-hud-card p-12 text-center">
+                    <div className="w-14 h-14 rounded-2xl bg-surface-subtle border border-blue-500/25 text-blue-500 flex items-center justify-center mx-auto mb-4 shadow-xs">
+                        <span className="material-symbols-outlined text-[26px]">book_2</span>
+                    </div>
+                    <h3 className="text-lg font-bold text-on-surface">No Subjects Enrolled</h3>
+                    <p className="text-xs text-on-surface-variant mt-1.5 max-w-sm mx-auto">
+                        Add your first course to begin organizing lectures, or connect your Google Classroom to import your syllabus automatically.
                     </p>
                     {allSemesters.length > 0 && (
                         <button
                             onClick={() => setIsAddOpen(true)}
-                            className="mt-4 px-4 py-2 border border-outline-variant rounded-lg font-label-md hover:bg-surface-container-low transition-colors"
+                            className="mt-5 btn-cobalt text-xs"
                         >
-                            Add Subject
+                            Add First Subject
                         </button>
                     )}
                 </div>
             )}
 
             {!isLoading && !error && filteredSubjects.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredSubjects.map((subject) => (
                         <Link
                             key={subject._id}
                             to={`/subject/${subject._id}`}
-                            className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm hover:border-primary transition-colors relative group"
+                            className="anime-hud-card p-6 relative group transition-all cursor-pointer flex flex-col justify-between min-h-[150px] hover:border-blue-400/50"
                         >
-                            <button
-                                onClick={(e) => handleDeleteSubject(e, subject._id)}
-                                className="absolute top-4 right-4 text-on-surface-variant hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
-                                title="Delete Subject"
-                            >
-                                <span className="material-symbols-outlined text-[20px]">delete</span>
-                            </button>
-                            <span className="material-symbols-outlined text-primary">{subject.icon || 'book_2'}</span>
-                            <h3 className="font-headline-sm mt-2 truncate" title={subject.name}>{subject.name}</h3>
-                            {subject.source === 'classroom' ? (
-                                <p className="font-label-sm text-on-surface-variant mt-1">From Google Classroom</p>
-                            ) : (
-                                <p className="font-label-sm text-on-surface-variant mt-1">Added by you</p>
-                            )}
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <div className="w-10 h-10 rounded-xl bg-surface-subtle border border-blue-500/25 text-blue-500 flex items-center justify-center shadow-xs">
+                                        <span className="material-symbols-outlined text-[20px]">{subject.icon || 'book_2'}</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => handleDeleteSubject(e, subject._id)}
+                                        className="p-1.5 rounded-lg text-on-surface-variant hover:text-red-500 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                                        title="Delete Subject"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                                    </button>
+                                </div>
+                                <h3 className="text-base font-bold text-on-surface truncate" title={subject.name}>{subject.name}</h3>
+                            </div>
+                            <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
+                                <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded ${
+                                    subject.source === 'classroom'
+                                        ? 'bg-lime-500/10 text-lime-600 dark:text-lime-400 border border-lime-500/20'
+                                        : 'bg-surface-subtle text-on-surface-variant border border-border-subtle'
+                                }`}>
+                                    {subject.source === 'classroom' ? 'Classroom' : 'Manual'}
+                                </span>
+                                <span className="text-xs text-on-surface-variant group-hover:text-blue-500 dark:group-hover:text-blue-400 font-semibold flex items-center gap-1 transition-colors">
+                                    <span>View Syllabus</span>
+                                    <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                </span>
+                            </div>
                         </Link>
                     ))}
                 </div>

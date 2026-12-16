@@ -117,22 +117,46 @@ export const dedupeCards = (cards) => {
     return unique;
 };
 
+const inFlightDecks = new Map();
+
 /** Builds and stores a deck for a lecture from its structured summary. */
 export const createDeckForLecture = async (lectureId, summary) => {
-    const deterministic = buildDeterministicCards(summary);
-    const enriched = await enrichWithAi(summary, deterministic);
+    const key = String(lectureId);
+    if (inFlightDecks.has(key)) {
+        return inFlightDecks.get(key);
+    }
 
-    const deck = new FlashcardDeck({
-        lectureId,
-        cards: dedupeCards(enriched),
-        metadata: {
-            sourceType: 'lecture',
-            model: enriched.aiFailed ? 'deterministic-only' : (enriched.model ? `${enriched.model} + deterministic` : 'qwen2.5:3b + deterministic')
+    const task = (async () => {
+        const deterministic = buildDeterministicCards(summary);
+        const enriched = await enrichWithAi(summary, deterministic);
+
+        const deck = new FlashcardDeck({
+            lectureId,
+            cards: dedupeCards(enriched),
+            metadata: {
+                sourceType: 'lecture',
+                model: enriched.aiFailed ? 'deterministic-only' : (enriched.model ? `${enriched.model} + deterministic` : 'qwen2.5:3b + deterministic')
+            }
+        });
+
+        try {
+            await deck.save();
+            return deck;
+        } catch (error) {
+            if (error?.code === 11000) {
+                const existing = await findDeckForLecture(lectureId);
+                if (existing) return existing;
+            }
+            throw error;
         }
-    });
+    })();
 
-    await deck.save();
-    return deck;
+    inFlightDecks.set(key, task);
+    try {
+        return await task;
+    } finally {
+        inFlightDecks.delete(key);
+    }
 };
 
 /**

@@ -39,6 +39,7 @@ from app.langchain.prompts import (
     ASSIGNMENT_CHAT_PROMPT,
 )
 from app.langchain.reranker import get_rag_retriever
+from app.langchain.formatters import format_human_readable_math
 
 logger = logging.getLogger(__name__)
 
@@ -349,7 +350,12 @@ async def retrieve_context_async(
 # 7. Chains
 # ---------------------------------------------------------------------------
 
-def get_rag_chain(*, llm: Optional[BaseChatModel] = None, **filters: Any) -> Runnable:
+def get_rag_chain(
+    *,
+    llm: Optional[BaseChatModel] = None,
+    max_tokens: Optional[int] = None,
+    **filters: Any,
+) -> Runnable:
     """
     Chat chain: retrieves lecture context, answers the question, and remembers
     the conversation. Supports streaming. Used by app/api/chat.py.
@@ -361,7 +367,16 @@ def get_rag_chain(*, llm: Optional[BaseChatModel] = None, **filters: Any) -> Run
             f"Allowed filters are: {sorted(ALLOWED_RETRIEVER_FILTERS)}"
         )
 
-    model = llm or get_llm(temperature=llm_settings.TEMPERATURE_CHAT, streaming=True)
+    effective_max_tokens = min(
+        max_tokens if max_tokens and max_tokens > 0 else 1800,
+        llm_settings.MAX_OUTPUT_TOKENS,
+    )
+    model = llm or get_llm(
+        temperature=llm_settings.TEMPERATURE_CHAT,
+        streaming=True,
+        max_tokens=effective_max_tokens,
+        frequency_penalty=0.25,
+    )
 
     def build_prompt_inputs(inputs: Dict[str, Any], context: str) -> Dict[str, Any]:
         raw_history = inputs.get("chat_history", inputs.get("history", []))
@@ -396,6 +411,7 @@ def get_rag_chain(*, llm: Optional[BaseChatModel] = None, **filters: Any) -> Run
         | get_prompt(prompt_ref)
         | model
         | StrOutputParser()
+        | RunnableLambda(format_human_readable_math)
     )
 
     return chat_chain

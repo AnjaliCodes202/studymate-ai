@@ -17,7 +17,7 @@
 # TWO DIFFERENT ADDRESSES FOR THE GATEWAY, BOTH CORRECT
 #   Containers reach each other by service name on the compose network; the
 #   browser cannot, because it is outside that network. So the AI service is told
-#   `http://api:5000` and the frontend bundle is built with `http://localhost:5000/api`.
+#   `http://api:5000` and the frontend bundle is built with `http://localhost:5000/api/v1`.
 #   They are not inconsistent -- they have different audiences.
 #
 # Copy .env.example to .env and fill it in before the first `docker compose up`.
@@ -144,6 +144,8 @@ services:
       AI_SERVICE_URL: http://ai-service:8000
       GATEWAY_PUBLIC_URL: http://api:5000
       AI_SERVICE_TOKEN: ${GATEWAY_SERVICE_TOKEN:?set GATEWAY_SERVICE_TOKEN in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       CLASSROOM_TOKEN_ENCRYPTION_KEY: ${CLASSROOM_TOKEN_ENCRYPTION_KEY:-}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-unused}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-unused}
@@ -163,19 +165,21 @@ services:
     restart: unless-stopped
     environment:
       QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-studymate_knowledge_base_v2}
       # SEC-10: the AI service refuses every request without this, and fails
       # closed when it is unset. Same value as the gateway's AI_SERVICE_TOKEN.
       GATEWAY_SERVICE_TOKEN: ${GATEWAY_SERVICE_TOKEN:?set GATEWAY_SERVICE_TOKEN in .env}
       # ARCH-3: the ONLY origin this service will fetch a video from. Must match
       # the gateway's GATEWAY_PUBLIC_URL or downloads fail closed.
       GATEWAY_BASE_URL: http://api:5000
+      QWEN_API_KEY: ${QWEN_API_KEY:-ollama}
       QWEN_BASE_URL: ${QWEN_BASE_URL:-http://host.docker.internal:11434/v1}
       QWEN_MODEL_NAME: ${QWEN_MODEL_NAME:-qwen2.5:3b}
     volumes:
       # ONLY the model cache. Deliberately no application volume: ARCH-3 means
       # this service reaches uploaded files over HTTP, never off a shared disk.
       - model_cache:/models
-      - ./ai-service/app:/app/app
     # No `ports`. Only the gateway calls it, from inside the network.
     extra_hosts:
       # Ollama runs on the host, not in this stack -- it is a large local model
@@ -198,12 +202,18 @@ services:
         # The address the BROWSER uses. A published host port, not a service
         # name -- the browser is outside this network.
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api/v1}
-        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-437545190972-cie9i1i1ndi8qd0cl55adfb3ffrks672.apps.googleusercontent.com}
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-8080}:80"
     depends_on:
       - api
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   mongo_data:

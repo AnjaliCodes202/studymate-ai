@@ -10,7 +10,6 @@ import { Subject } from '../subject/subject.model.js';
 import { Assignment } from '../assignment/assignment.model.js';
 import { Lecture } from '../lecture/lecture.model.js';
 import * as lectureService from '../lecture/lecture.service.js';
-import { lectureQueue } from '../../queue/lecture.queue.js';
 import { classroomQueue, buildSyncJobId } from '../../queue/classroom.queue.js';
 import { createGoogleApis, listActiveCourses } from '../../services/google/classroom.client.js';
 import { ClassroomConnection } from './classroomConnection.model.js';
@@ -37,7 +36,6 @@ export const CLASSROOM_SCOPES = [
     'https://www.googleapis.com/auth/classroom.courses.readonly',
     'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
     'https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly',
-    'https://www.googleapis.com/auth/classroom.announcements.readonly',
     'https://www.googleapis.com/auth/drive.readonly',
     'https://www.googleapis.com/auth/userinfo.email'
 ];
@@ -450,18 +448,18 @@ export const isUnchangedSinceLastSync = (storedUpdateTime, googleUpdateTime) => 
  * `{ googleDriveFileId: undefined }`, which in Mongo matches every manually
  * uploaded lecture.
  */
-export const findLectureByMaterial = (userId, subjectId, material) => {
+export const findLectureByMaterial = (userId, material) => {
     const identifiers = [];
-    if (material.materialId) {
+    if (material?.materialId) {
         identifiers.push({ googleMaterialId: material.materialId });
     }
-    if (material.driveFileId) {
+    if (material?.driveFileId) {
         identifiers.push({ googleDriveFileId: material.driveFileId });
     }
     if (!identifiers.length) {
         return null;
     }
-    return Lecture.findOne({ uploadedBy: userId, subjectId, $or: identifiers });
+    return Lecture.findOne({ uploadedBy: userId, $or: identifiers });
 };
 
 export const touchLecture = async (lecture) => {
@@ -473,7 +471,7 @@ export const touchLecture = async (lecture) => {
 export const createLectureFromMaterial = async ({ userId, semesterId, subject, material, download }) => {
     // The worker checks this before downloading. Repeated here so the function is
     // safe on its own and so a concurrent run cannot slip a second copy through.
-    const existing = await findLectureByMaterial(userId, subject._id, material);
+    const existing = await findLectureByMaterial(userId, material);
     if (existing) {
         await touchLecture(existing);
         return { lecture: existing, created: false };
@@ -505,6 +503,9 @@ export const createLectureFromMaterial = async ({ userId, semesterId, subject, m
     lecture.status = 'uploaded';
     await lecture.save();
 
+    // Defer RAG ingestion and summary generation until the student opens this
+    // specific material (Notes, Chat, Flashcards, or Quiz), avoiding background
+    // processing latency for unused Classroom files.
     return { lecture, created: true };
 };
 
@@ -544,7 +545,23 @@ export const startSyncRun = async (userId, courseIds) => {
     }
 
     // Fail before queueing if the user has nowhere to put the courses.
-    await resolveActiveSemester(userId);
+    const semester = await resolveActiveSemester(userId);
+
+    // If a sync is triggered without an explicit course list (e.g. "Sync now"
+    // from Settings), keep it scoped to the Classroom courses already selected
+    // for the active semester rather than re-importing every course in Google.
+    let resolvedCourseIds = Array.isArray(courseIds) && courseIds.length ? courseIds : null;
+    if (!resolvedCourseIds) {
+        const imported = await Subject.find({
+            semesterId: semester._id,
+            source: 'classroom',
+            classroomArchivedAt: null
+        }).select('googleCourseId');
+        const existingCourseIds = imported.map(s => s.googleCourseId).filter(Boolean);
+        if (existingCourseIds.length > 0) {
+            resolvedCourseIds = existingCourseIds;
+        }
+    }
 
     await closeAbandonedRuns(userId);
 
@@ -560,7 +577,8 @@ export const startSyncRun = async (userId, courseIds) => {
 
     const job = await classroomQueue.add(
         'sync-classroom',
-        { userId: userId.toString(), syncRunId: syncRun._id.toString(), courseIds: courseIds || null }
+        { userId: userId.toString(), syncRunId: syncRun._id.toString(), courseIds: resolvedCourseIds },
+        { jobId: buildSyncJobId(userId) }
     );
 
     syncRun.jobId = job.id;

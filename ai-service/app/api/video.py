@@ -23,28 +23,80 @@ def extract_youtube_id(url: str) -> str | None:
 
 
 def fetch_youtube_transcript_segments(url: str) -> list[dict]:
+    """
+    Fetches YouTube caption segments via YouTube's InnerTube player API and
+    timedtext XML (supports both `<p t="ms" d="ms">` and `<text start dur>`),
+    without requiring extra third-party transcript packages.
+    """
     yt_id = extract_youtube_id(url)
     if not yt_id:
         return []
     try:
-        from youtube_transcript_api import YouTubeTranscriptApi
-        api = YouTubeTranscriptApi()
-        transcript_list = api.list(yt_id)
-        try:
-            transcript = transcript_list.find_transcript(['en', 'en-US', 'en-GB'])
-        except Exception:
-            transcript = next(iter(transcript_list))
-        data = transcript.fetch()
+        import html
+        import xml.etree.ElementTree as ET
+        import requests
+
+        player_res = requests.post(
+            "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+            json={
+                "context": {
+                    "client": {
+                        "clientName": "ANDROID",
+                        "clientVersion": "20.10.38",
+                    }
+                },
+                "videoId": yt_id,
+            },
+            timeout=15,
+        )
+        player_res.raise_for_status()
+        tracks = (
+            player_res.json()
+            .get("captions", {})
+            .get("playerCaptionsTracklistRenderer", {})
+            .get("captionTracks", [])
+        )
+        if not tracks:
+            return []
+
+        preferred = next(
+            (t for t in tracks if str(t.get("languageCode", "")).lower().startswith("en") and t.get("baseUrl")),
+            next((t for t in tracks if t.get("baseUrl")), None),
+        )
+        if not preferred:
+            return []
+
+        cap_res = requests.get(preferred["baseUrl"], timeout=15)
+        cap_res.raise_for_status()
+        root = ET.fromstring(cap_res.text)
+
         segments = []
-        for snippet in data:
-            start = float(snippet.start if hasattr(snippet, 'start') else snippet['start'])
-            duration = float(snippet.duration if hasattr(snippet, 'duration') else snippet.get('duration', 0))
-            text = str(snippet.text if hasattr(snippet, 'text') else snippet['text'])
-            segments.append({
-                'start': round(start, 2),
-                'end': round(start + duration, 2),
-                'text': text
-            })
+        # Handle YouTube srv3 (`<p t="ms" d="ms">`) and srv1 (`<text start="s" dur="s">`) formats.
+        p_nodes = root.findall(".//p")
+        if p_nodes:
+            for node in p_nodes:
+                text = html.unescape("".join(node.itertext())).replace("\n", " ").strip()
+                if not text:
+                    continue
+                start = float(node.attrib.get("t", 0)) / 1000.0
+                duration = float(node.attrib.get("d", 0)) / 1000.0
+                segments.append({
+                    "start": round(start, 2),
+                    "end": round(start + duration, 2),
+                    "text": text,
+                })
+        else:
+            for node in root.findall(".//text"):
+                text = html.unescape("".join(node.itertext())).replace("\n", " ").strip()
+                if not text:
+                    continue
+                start = float(node.attrib.get("start", 0))
+                duration = float(node.attrib.get("dur", 0))
+                segments.append({
+                    "start": round(start, 2),
+                    "end": round(start + duration, 2),
+                    "text": text,
+                })
         return segments
     except Exception as e:
         logger.warning(f"Could not fetch YouTube transcript for {yt_id}: {e}")

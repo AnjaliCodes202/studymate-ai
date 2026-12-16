@@ -87,6 +87,7 @@ class LLMSettings(BaseSettings):
     TEMPERATURE_GENERATION: float = 0.1
     PROMPT_ACTIVE_VERSIONS: dict = {
         "chat.lecture": "v1.0.0",
+        "chat.assignment": "v1.0.0",
         # v2.0.0 emits structured JSON (v1.0.0 emitted Markdown and is retained
         # in the registry for backward compatibility / explicit version pinning).
         "summary.lecture": "v2.0.0",

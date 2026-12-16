@@ -72,6 +72,7 @@ LOCK = os.path.join(HERE, "requirements-lock.txt")
 # not listed maps to itself, so an unknown package is reported rather than
 # skipped.
 DISTRIBUTION_OF = {
+    "cv2": "opencv-python",
     "dotenv": "python-dotenv",
     "faster_whisper": "faster-whisper",
     "langchain_community": "langchain-community",

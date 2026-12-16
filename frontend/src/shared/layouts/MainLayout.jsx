@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
+import { useSidebar } from '../context/SidebarContext';
 
 const MainLayout = ({ children }) => {
     const location = useLocation();
+    const { isCollapsed } = useSidebar();
     const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
     const isFullWidthWorkspace = location.pathname.startsWith('/videos/') || location.pathname.startsWith('/assignments') || location.pathname.startsWith('/lecture/');
 
@@ -21,7 +23,7 @@ const MainLayout = ({ children }) => {
     ];
 
     return (
-        <div className="min-h-screen bg-background dark:bg-[#08070e] text-on-background dark:text-[#f3effc] relative flex flex-col transition-colors duration-200">
+        <div className="min-h-screen bg-bg-app text-on-surface relative flex flex-col transition-colors duration-200">
             <Sidebar 
                 isMobileOpen={isMobileNavOpen} 
                 onCloseMobile={() => setIsMobileNavOpen(false)} 
@@ -33,15 +35,17 @@ const MainLayout = ({ children }) => {
 
             <main 
                 key={location.pathname} 
-                className={`page-enter flex-1 md:ml-[260px] p-margin-mobile md:p-margin-desktop pb-24 md:pb-8 ${isFullWidthWorkspace ? 'w-full max-w-[1580px]' : 'max-w-container-max mx-auto'}`}
+                className={`page-enter flex-1 min-w-0 transition-all duration-300 w-full ${isCollapsed ? 'md:ml-[72px] md:w-[calc(100%-72px)]' : 'md:ml-[260px] md:w-[calc(100%-260px)]'} p-margin-mobile md:p-margin-desktop pb-24 md:pb-10`}
             >
-                {children}
+                <div className={isFullWidthWorkspace ? 'w-full max-w-[1600px] mx-auto' : 'w-full max-w-container-max mx-auto'}>
+                    {children}
+                </div>
             </main>
 
-            {/* Mobile Bottom Navigation Bar (Ultra-responsive for phones & small tablets) */}
+            {/* Mobile Bottom Navigation Bar */}
             <nav 
                 aria-label="Mobile Navigation Bar"
-                className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/90 dark:bg-black/85 backdrop-blur-xl border-t border-outline-variant/60 px-2 py-1.5 flex items-center justify-around shadow-lg"
+                className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-card/95 backdrop-blur-xl border-t border-border-subtle px-2 py-1.5 flex items-center justify-around shadow-lg"
             >
                 {mobileBottomItems.map((item) => {
                     const isActive = location.pathname === item.path || (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
@@ -51,15 +55,15 @@ const MainLayout = ({ children }) => {
                             to={item.path}
                             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all ${
                                 isActive 
-                                    ? 'text-primary font-bold scale-105' 
+                                    ? 'text-violet-600 dark:text-violet-400 font-semibold' 
                                     : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
-                            <span className={`material-symbols-outlined text-[20px] ${isActive ? 'text-primary' : ''}`}>
+                            <span className={`material-symbols-outlined text-[20px] ${isActive ? 'text-violet-600 dark:text-violet-400' : ''}`}>
                                 {item.icon}
                             </span>
-                            <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>
-                            {isActive && <span className="w-1 h-1 rounded-full bg-primary mt-0.5" />}
+                            <span className="text-[10px] mt-0.5 tracking-tight font-semibold">{item.label}</span>
+                            {isActive && <span className="w-1 h-1 rounded-full bg-violet-500 mt-0.5" />}
                         </Link>
                     );
                 })}

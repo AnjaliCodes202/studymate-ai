@@ -1,11 +1,39 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+import asyncio
 import logging
+from app.loaders import detect_format, load_document
+from app.loaders.pdf_loader import PdfLoader
 from app.services import document_service
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+class ExtractTextRequest(BaseModel):
+    fileUrl: str
+    includeImages: bool = False
+
+@router.post('/extract-text')
+async def extract_lecture_text(request: ExtractTextRequest):
+    """Fast text-only extraction (with optional embedded PDF images) without vectors or LLM summary."""
+    try:
+        if request.includeImages and detect_format(request.fileUrl) == "pdf":
+            result = await asyncio.to_thread(PdfLoader().process_url, request.fileUrl, include_images=True)
+            result["document_format"] = "pdf"
+        else:
+            result = await asyncio.to_thread(load_document, request.fileUrl)
+        raw_text = result.get("raw_text", "")
+        return {
+            "status": "success",
+            "documentType": result.get("document_format"),
+            "rawText": raw_text,
+            "cleanText": document_service.clean_text(raw_text),
+            "pages": result.get("pages", 0),
+            "extractedImages": result.get("extracted_images", []),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 class ProcessLectureRequest(BaseModel):
     lectureId: str

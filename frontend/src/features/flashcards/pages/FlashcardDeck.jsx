@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import useSWR from 'swr';
 import Flashcard from '../components/Flashcard';
 import { getFlashcardsByLecture } from '../../../services/flashcardApi.js';
+import { getLecture, isLecturePending } from '../../../services/lectureApi.js';
 
 const FlashcardDeck = () => {
     const { id } = useParams();
@@ -11,6 +13,50 @@ const FlashcardDeck = () => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const inFlightRef = useRef(false);
+    const loadedRef = useRef(false);
+
+    const { data: lectureData } = useSWR(
+        lectureId ? ['lectureDetails', lectureId] : null,
+        async ([, fetchId]) => {
+            const res = await getLecture(fetchId);
+            return res?.success ? res.data : null;
+        },
+        { refreshInterval: (data) => (isLecturePending(data?.status) ? 5000 : 0) }
+    );
+
+    const isLectureProcessing = isLecturePending(lectureData?.status);
+
+    const fetchCards = useCallback(async () => {
+        if (inFlightRef.current || loadedRef.current) return;
+        inFlightRef.current = true;
+        try {
+            setLoading(true);
+            setError(null);
+            const data = await getFlashcardsByLecture(lectureId);
+
+            if (data.success && data.data && data.data.cards) {
+                loadedRef.current = true;
+                setCards(data.data.cards);
+            } else {
+                setError('Failed to load flashcards. ' + (data.message || ''));
+            }
+        } catch (err) {
+            if (err?.response?.status === 404 && isLectureProcessing) {
+                return;
+            }
+            console.error('Error fetching flashcards:', err);
+            setError(err?.response?.data?.message || 'Network error while fetching flashcards.');
+        } finally {
+            inFlightRef.current = false;
+            setLoading(false);
+        }
+    }, [lectureId, isLectureProcessing]);
+
+    useEffect(() => {
+        loadedRef.current = false;
+        inFlightRef.current = false;
+    }, [lectureId]);
 
     useEffect(() => {
         if (!lectureId) {
@@ -18,26 +64,8 @@ const FlashcardDeck = () => {
             return;
         }
 
-        const fetchCards = async () => {
-            try {
-                setLoading(true);
-                const data = await getFlashcardsByLecture(lectureId);
-                
-                if (data.success && data.data && data.data.cards) {
-                    setCards(data.data.cards);
-                } else {
-                    setError('Failed to load flashcards. ' + (data.message || ''));
-                }
-            } catch (err) {
-                console.error('Error fetching flashcards:', err);
-                setError('Network error while fetching flashcards.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchCards();
-    }, [lectureId]);
+    }, [lectureId, lectureData?.status, fetchCards]);
 
     const nextCard = () => {
         if (currentIndex < cards.length - 1) setCurrentIndex(prev => prev + 1);
@@ -62,18 +90,22 @@ const FlashcardDeck = () => {
 
     if (!lectureId) {
         return (
-            <div className="p-8 text-center text-error bg-error-container rounded-2xl mt-8 mx-auto max-w-lg border border-error/30 shadow-sm">
+            <div className="anime-hud-card p-8 text-center text-rose-500 max-w-lg mx-auto mt-8 font-semibold text-sm">
                 No lecture selected. Please select a lecture to view flashcards.
             </div>
         );
     }
 
-    if (loading) {
+    if (loading || (isLectureProcessing && cards.length === 0)) {
         return (
             <div className="flex h-72 items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin"></div>
-                    <p className="text-on-surface-variant font-medium text-xs">Generating AI Flashcards...</p>
+                <div className="flex flex-col items-center gap-3 text-center">
+                    <div className="w-8 h-8 border-2 border-rose-500 border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-xs text-on-surface-variant font-medium">
+                        {isLectureProcessing
+                            ? 'Processing PDF and Preparing Active Recall Deck…'
+                            : 'Generating Active Recall Deck…'}
+                    </p>
                 </div>
             </div>
         );
@@ -81,7 +113,7 @@ const FlashcardDeck = () => {
 
     if (error) {
         return (
-            <div className="p-8 text-center text-error bg-error-container rounded-2xl border border-error/30 max-w-lg mx-auto">
+            <div className="anime-hud-card p-8 text-center text-rose-500 max-w-lg mx-auto mt-8 border-rose-500/40">
                 {error}
             </div>
         );
@@ -89,7 +121,7 @@ const FlashcardDeck = () => {
 
     if (!cards || cards.length === 0) {
         return (
-            <div className="p-8 text-center text-on-surface-variant bg-surface-container rounded-2xl border border-outline-variant max-w-lg mx-auto">
+            <div className="anime-hud-card p-8 text-center text-on-surface-variant max-w-lg mx-auto mt-8">
                 No flashcards found for this lecture.
             </div>
         );
@@ -99,41 +131,41 @@ const FlashcardDeck = () => {
     const progressPercent = Math.round(((currentIndex + 1) / cards.length) * 100);
 
     return (
-        <div className="space-y-6 max-w-4xl mx-auto animate-in fade-in duration-300">
+        <div className="space-y-6 max-w-4xl mx-auto">
             {/* Top Navigation Bar */}
-            <div className="flex items-center justify-between pb-4 border-b border-outline-variant/60">
+            <div className="flex items-center justify-between pb-4 border-b border-border-subtle">
                 <div className="flex items-center gap-3">
                     <Link 
                         to={`/lecture/${lectureId}`} 
-                        className="p-2 hover:bg-surface-container rounded-full text-on-surface-variant transition-colors flex items-center justify-center"
+                        className="p-2.5 border border-border-subtle hover:border-blue-400/50 hover:bg-surface-subtle rounded-xl text-on-surface-variant hover:text-blue-500 transition-colors flex items-center justify-center cursor-pointer shadow-2xs"
                     >
-                        <span className="material-symbols-outlined text-lg">arrow_back</span>
+                        <span className="material-symbols-outlined text-[18px]">arrow_back</span>
                     </Link>
                     <div>
-                        <h2 className="font-headline-lg text-xl font-bold text-on-surface">Interactive Flashcards</h2>
-                        <p className="text-xs text-on-surface-variant">Spaced repetition and active recall study mode</p>
+                        <h2 className="text-2xl font-extrabold text-on-surface tracking-tight">Active Recall 3D Deck</h2>
+                        <p className="text-xs text-on-surface-variant font-medium">Spaced repetition and tactile memory retention</p>
                     </div>
                 </div>
 
-                {/* Counter & Progress Pill */}
-                <div className="flex items-center gap-3">
+                {/* Counter & Progress */}
+                <div className="flex items-center gap-4">
                     <div className="hidden sm:flex items-center gap-2">
-                        <div className="w-24 h-2 bg-outline-variant/40 rounded-full overflow-hidden">
+                        <div className="w-28 h-2 bg-surface-subtle border border-border-subtle rounded-full overflow-hidden">
                             <div 
-                                className="h-full bg-gradient-to-r from-primary to-cyan-400 transition-all duration-500 ease-out rounded-full" 
+                                className="h-full bg-gradient-to-r from-blue-600 via-blue-500 to-lime-400 transition-all duration-300 rounded-full" 
                                 style={{ width: `${progressPercent}%` }} 
                             />
                         </div>
-                        <span className="text-[11px] font-bold text-primary font-mono">{progressPercent}%</span>
+                        <span className="text-xs font-bold text-on-surface">{progressPercent}%</span>
                     </div>
 
-                    <div className="text-on-surface-variant font-semibold text-xs bg-surface-container px-3.5 py-1.5 rounded-full border border-outline-variant">
+                    <div className="text-blue-600 dark:text-blue-400 font-bold text-xs bg-blue-500/10 px-3 py-1 rounded-lg border border-blue-500/25">
                         {currentIndex + 1} / {cards.length}
                     </div>
                 </div>
             </div>
             
-            {/* 3D Flashcard Display Area with Entry Transition */}
+            {/* 3D Flashcard Display Area */}
             <div className="flex flex-col items-center gap-8 py-4">
                 <div key={currentIndex} className="question-enter w-full flex justify-center">
                     <Flashcard 
@@ -149,27 +181,27 @@ const FlashcardDeck = () => {
                         onClick={prevCard} 
                         disabled={currentIndex === 0}
                         aria-label="Previous card"
-                        className="w-12 h-12 rounded-full bg-surface-container hover:bg-surface-container-high disabled:opacity-40 transition-all duration-200 flex items-center justify-center border border-outline-variant shadow-sm active:scale-95"
+                        className="w-11 h-11 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle hover:border-blue-400/50 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center justify-center text-on-surface shadow-xs cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-xl">chevron_left</span>
+                        <span className="material-symbols-outlined text-lg">chevron_left</span>
                     </button>
                     
-                    <span className="text-xs font-semibold text-on-surface-variant hidden sm:flex items-center gap-1.5">
-                        <kbd className="px-2 py-0.5 bg-surface-container border border-outline-variant/60 rounded text-[11px] font-mono">Space</kbd>
+                    <span className="text-xs text-on-surface-variant hidden sm:flex items-center gap-2 font-medium">
+                        <kbd className="px-2 py-0.5 bg-surface-subtle border border-border-subtle rounded-md text-[10px] font-bold">Space</kbd>
                         <span>flip</span>
                         <span>•</span>
-                        <kbd className="px-2 py-0.5 bg-surface-container border border-outline-variant/60 rounded text-[11px] font-mono">←</kbd>
-                        <kbd className="px-2 py-0.5 bg-surface-container border border-outline-variant/60 rounded text-[11px] font-mono">→</kbd>
-                        <span>cards</span>
+                        <kbd className="px-2 py-0.5 bg-surface-subtle border border-border-subtle rounded-md text-[10px] font-bold">←</kbd>
+                        <kbd className="px-2 py-0.5 bg-surface-subtle border border-border-subtle rounded-md text-[10px] font-bold">→</kbd>
+                        <span>navigate</span>
                     </span>
 
                     <button 
                         onClick={nextCard} 
                         disabled={currentIndex === cards.length - 1}
                         aria-label="Next card"
-                        className="w-12 h-12 rounded-full bg-surface-container hover:bg-surface-container-high disabled:opacity-40 transition-all duration-200 flex items-center justify-center border border-outline-variant shadow-sm active:scale-95"
+                        className="w-11 h-11 rounded-xl border border-border-subtle bg-surface-card hover:bg-surface-subtle hover:border-blue-400/50 disabled:opacity-30 disabled:pointer-events-none transition-all flex items-center justify-center text-on-surface shadow-xs cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-xl">chevron_right</span>
+                        <span className="material-symbols-outlined text-lg">chevron_right</span>
                     </button>
                 </div>
             </div>

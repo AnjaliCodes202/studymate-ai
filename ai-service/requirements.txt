@@ -53,9 +53,12 @@ sentence-transformers==2.7.0
 openai==1.109.1
 tiktoken==0.7.0
 
-# Document text extraction
+# Document text extraction and OCR
 PyMuPDF==1.27.2.3
 docling==2.97.0
+numpy==1.26.4
+opencv-python==4.11.0.86
+rapidocr==3.9.2
 
 # Video transcription
 faster-whisper==1.2.1

@@ -3,7 +3,11 @@ from fastapi.responses import StreamingResponse
 import logging
 import uuid
 from app.schemas.chat_types import ChatRequest
-from app.langchain.chains import get_rag_chain
+from app.langchain.chains import get_rag_chain, format_context
+from app.langchain.formatters import StreamingReadableFormatter
+from app.langchain.reranker import get_rag_retriever
+from app.langchain.vectorstore import get_qdrant_client
+from app.config.llm_settings import llm_settings
 import json
 
 logger = logging.getLogger(__name__)
@@ -55,17 +59,51 @@ async def chat_stream(request: ChatRequest):
     history_dicts = request.history or []
 
     async def generate():
+        # Flush SSE response headers immediately so the gateway/browser stream stays open
+        # while retrieval and local LLM warm-up run.
+        yield ": keepalive\n\n"
         try:
             filters_dict = build_retriever_filters(request.filters)
-            chain = get_rag_chain(**filters_dict)
-            async for event in chain.astream_events(
-                {"input": request.query, "chat_history": history_dicts}, version="v1"
-            ):
+            if request.maxTokens is not None and request.maxTokens > 0:
+                chain = get_rag_chain(max_tokens=request.maxTokens, **filters_dict)
+            else:
+                chain = get_rag_chain(**filters_dict)
+            chain_input = {"input": request.query, "chat_history": history_dicts}
+            extra_sources = []
+
+            if request.context and request.context.strip():
+                combined_context = request.context.strip()
+                try:
+                    point_count = get_qdrant_client().count(
+                        collection_name=llm_settings.QDRANT_COLLECTION,
+                        exact=False,
+                    ).count
+                    if point_count > 0:
+                        retriever = get_rag_retriever(**filters_dict)
+                        qdrant_docs = await retriever.ainvoke(request.query)
+                        if qdrant_docs:
+                            for d in qdrant_docs:
+                                if hasattr(d, "page_content"):
+                                    extra_sources.append({"text": d.page_content, "metadata": getattr(d, "metadata", {})})
+                            combined_context = (
+                                f"{combined_context}\n\n[Indexed Lecture Chunks]\n{format_context(qdrant_docs)}"
+                            )
+                except Exception as retrieval_err:
+                    logger.debug(f"Supplemental Qdrant retrieval skipped: {retrieval_err}")
+
+                chain_input["context"] = combined_context
+
+            emitted_sources = False
+            formatter = StreamingReadableFormatter()
+            async for event in chain.astream_events(chain_input, version="v1"):
                 if event["event"] == "on_chat_model_stream":
                     content = event["data"]["chunk"].content
                     if content:
-                        yield f"data: {json.dumps({'type': 'token', 'content': content})}\n\n"
+                        formatted = formatter.push(content)
+                        if formatted:
+                            yield f"data: {json.dumps({'type': 'token', 'content': formatted})}\n\n"
                 elif event["event"] == "on_retriever_end":
+                    emitted_sources = True
                     docs = event["data"]["output"]
                     sources = []
                     
@@ -84,7 +122,14 @@ async def chat_stream(request: ChatRequest):
                                 sources.append({"text": d["page_content"], "metadata": d.get("metadata", {})})
                             
                     yield f"data: {json.dumps({'type': 'sources', 'sources': sources})}\n\n"
-            
+
+            trailing_text = formatter.flush()
+            if trailing_text:
+                yield f"data: {json.dumps({'type': 'token', 'content': trailing_text})}\n\n"
+
+            if extra_sources and not emitted_sources:
+                yield f"data: {json.dumps({'type': 'sources', 'sources': extra_sources})}\n\n"
+
             yield "data: [DONE]\n\n"
         except Exception as e:
             logger.error(f"Error starting chat stream: {e}")

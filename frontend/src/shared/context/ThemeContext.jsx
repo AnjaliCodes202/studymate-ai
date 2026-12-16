@@ -14,7 +14,7 @@ export const ThemeProvider = ({ children, initialTheme = null }) => {
         } catch {
             // Ignore localStorage errors in SSR / restricted environments
         }
-        return 'light';
+        return 'dark';
     });
 
     useEffect(() => {

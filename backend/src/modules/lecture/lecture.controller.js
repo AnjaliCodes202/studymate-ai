@@ -86,6 +86,7 @@ export const getAllLectures = catchAsync(async (req, res) => {
 
 export const getLecture = catchAsync(async (req, res) => {
     const lecture = await lectureService.getLectureById(req.params.id, req.user._id);
+    await lectureService.ensureLectureQueued(lecture);
     
     // PROG-1: Record active study action
     const { User } = await import('../user/user.model.js');
@@ -183,6 +184,10 @@ export const generateSummary = catchAsync(async (req, res) => {
             success: true,
             data: lecture.structuredSummary
         });
+    }
+
+    if (!lecture.cleanText) {
+        await lectureService.ensureLectureQueued(lecture);
     }
 
     const structuredSummary = await lectureService.generateStructuredSummary(lecture);

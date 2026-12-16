@@ -245,10 +245,11 @@ const main = async () => {
     check('nothing in the service deletes a subject', !serviceSource.includes('Subject.deleteOne')
         && !serviceSource.includes('Subject.deleteMany'));
 
-    console.log('\n== 12. Materials reuse the existing lecture pipeline ==');
+    console.log('\n== 12. Materials defer RAG processing until opened ==');
     check('the service uploads through lectureService', serviceSource.includes('lectureService.storeUploadedFile'));
     check('the service creates the record through lectureService', serviceSource.includes('lectureService.createLectureRecord'));
-    check('the service enqueues onto the existing LectureQueue', serviceSource.includes("lectureQueue.add('process-lecture'"));
+    check('the service leaves synced lectures uploaded without eager LectureQueue ingestion',
+        !serviceSource.includes("lectureQueue.add('process-lecture'") && serviceSource.includes("status: 'uploaded'"));
     check('the worker never calls FastAPI directly', !workerSource.includes('/api/v1/'));
     check('the worker never writes to Qdrant', !workerSource.toLowerCase().includes('qdrant'));
 

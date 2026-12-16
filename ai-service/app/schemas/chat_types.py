@@ -20,3 +20,7 @@ class ChatRequest(BaseModel):
     sessionId: Optional[str] = None
     # Chat history provided directly by the caller. Replaces process-local history.
     history: Optional[list[dict]] = None
+    # Optional caller-supplied grounding context (e.g. matched teacher materials for assignment solving).
+    context: Optional[str] = None
+    # Optional per-request output token cap (e.g. bounded per-question answers).
+    maxTokens: Optional[int] = None

@@ -101,7 +101,10 @@ export const getVideoById = catchAsync(async (req, res, next) => {
     const video = await videoService.getVideoById(req.params.id, req.user._id);
 
     const { TranscriptSegment } = await import('./transcriptSegment.model.js');
-    const transcript = await TranscriptSegment.find({ videoId: video._id }).sort('start').lean();
+    let transcript = await TranscriptSegment.find({ videoId: video._id }).sort('start').lean();
+    if (transcript.length === 0 && video.type === 'youtube' && video.url) {
+        transcript = await videoService.ensureYoutubeTranscript(video);
+    }
     
     // Convert to plain object and attach transcript
     const videoData = video.toObject();

@@ -37,5 +37,8 @@ export const resolveUploadOwner = async (filename) => {
     const assignment = await Assignment.findOne({ cloudinaryPublicId: filename }).select('subjectId');
     if (assignment) return resolveSubjectOwner(assignment.subjectId);
 
+    const extractedImageAssignment = await Assignment.findOne({ 'extractedImages.filename': filename }).select('subjectId');
+    if (extractedImageAssignment) return resolveSubjectOwner(extractedImageAssignment.subjectId);
+
     return null;
 };

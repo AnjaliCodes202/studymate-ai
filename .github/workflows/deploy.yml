@@ -1,0 +1,95 @@
+name: Verify and Auto-Deploy StudyMate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: studymate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify dependencies, compose, and builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check AI service dependency declarations (DEP-2)
+        run: python ai-service/test_dependencies.py
+
+      - name: Validate Docker Compose configs
+        env:
+          JWT_SECRET: ci-placeholder-jwt-secret
+          JWT_REFRESH_SECRET: ci-placeholder-refresh-secret
+          GATEWAY_SERVICE_TOKEN: ci-placeholder-gateway-token
+          SITE_ADDRESS: studymate.example.com
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install backend dependencies & run contract checks
+        working-directory: backend
+        run: |
+          npm ci
+          node test_deployment_contract.js
+          node test_process_separation.js
+
+      - name: Install frontend dependencies, test, & build bundle
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test:run
+          npm run build
+
+  deploy:
+    name: Auto-deploy to Cloud VPS
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          APP_DIR: ${{ secrets.VPS_APP_DIR }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "Skipping deploy: set repository secrets VPS_HOST, VPS_USER, and VPS_SSH_KEY to enable auto-deploy."
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          TARGET_DIR="${APP_DIR:-~/studymate}"
+          PORT="${VPS_PORT:-22}"
+
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o StrictHostKeyChecking=accept-new "$VPS_USER@$VPS_HOST" bash -s <<EOF
+            set -euo pipefail
+            cd $TARGET_DIR
+            git fetch origin main
+            git reset --hard origin/main
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait --remove-orphans
+            docker image prune -f
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+          EOF

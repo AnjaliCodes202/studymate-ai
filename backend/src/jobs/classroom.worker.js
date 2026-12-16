@@ -101,7 +101,15 @@ const processClassroomSync = async (job) => {
 
                 // --- Materials -> lectures (through the existing pipeline) ---
                 const courseWorkMaterialItems = await listCourseWorkMaterials(apis, course.id);
-                const announcementItems = await listAnnouncements(apis, course.id);
+                let announcementItems = [];
+                try {
+                    announcementItems = await listAnnouncements(apis, course.id);
+                } catch (announcementError) {
+                    if (announcementError instanceof GoogleGrantRevokedError) throw announcementError;
+                    // SEC-8 omits classroom.announcements.readonly, so 403 insufficient
+                    // scope on announcements must not block coursework/material imports.
+                    logger.debug(`[Classroom ${userId}] Skipping announcements for ${course.id}: ${announcementError.message}`);
+                }
                 const materials = [
                     ...courseWorkItems.flatMap(item => collectDriveMaterials(item.id, item.title, item.materials)),
                     ...courseWorkMaterialItems.flatMap(item => collectDriveMaterials(item.id, item.title, item.materials)),

@@ -46,7 +46,6 @@ const VideoLibraryPage = () => {
     // Data fetching
     const {
         data: videos = [],
-        error: videosError,
         isLoading: videosLoading,
         mutate: mutateVideos,
     } = useSWR('videos', getVideos, {
@@ -56,7 +55,6 @@ const VideoLibraryPage = () => {
 
     const {
         data: subjects = [],
-        isLoading: subjectsLoading,
         mutate: mutateSubjects,
     } = useSWR('subjects', getSubjects);
 
@@ -287,29 +285,29 @@ const VideoLibraryPage = () => {
     const ytPreviewThumb = modalSource === 'youtube' ? getYouTubeThumbnail(modalUrl) : null;
 
     return (
-        <div className="space-y-8 pb-12">
+        <div className="space-y-7 pb-12">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border-subtle">
                 <div>
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                            <span className="material-symbols-outlined text-[24px]">video_library</span>
+                        <div className="w-9 h-9 rounded-xl bg-violet-500/12 text-violet-500 dark:text-violet-400 flex items-center justify-center">
+                            <span className="material-symbols-outlined text-[20px]">video_library</span>
                         </div>
-                        <h2 className="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface">
+                        <h2 className="text-2xl md:text-3xl font-bold text-on-surface tracking-tight">
                             Video Library
                         </h2>
                     </div>
-                    <p className="text-on-surface-variant text-sm mt-1">
-                        Turn video lectures and course recordings into interactive transcripts, AI summaries, and study tools organized by section.
+                    <p className="text-on-surface-variant text-xs sm:text-sm mt-1.5">
+                        Turn video lectures and recordings into transcripts, AI summaries, and study tools by section.
                     </p>
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <span className="px-3.5 py-1.5 rounded-full bg-surface-container border border-outline-variant text-xs font-semibold text-on-surface">
+                    <span className="px-3 py-1 rounded-full bg-surface-subtle text-xs font-mono font-medium text-on-surface">
                         {videos.length} {videos.length === 1 ? 'Video' : 'Videos'}
                     </span>
                     {subjects.length > 0 && (
-                        <span className="px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                        <span className="px-3 py-1 rounded-full bg-violet-500/12 text-violet-600 dark:text-violet-300 text-xs font-mono font-medium">
                             {subjects.length} Sections
                         </span>
                     )}
@@ -321,8 +319,8 @@ const VideoLibraryPage = () => {
                 <div
                     className={`p-4 rounded-xl border flex items-center gap-3 transition-all duration-300 animate-fadeIn ${
                         notification.type === 'success'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            : 'bg-rose-50 text-rose-800 border-rose-200'
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/25'
+                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/25'
                     }`}
                 >
                     <span className="material-symbols-outlined text-[20px]">
@@ -332,139 +330,126 @@ const VideoLibraryPage = () => {
                     <button
                         type="button"
                         onClick={() => setNotification(null)}
-                        className="p-1 hover:bg-black/5 rounded-lg"
+                        className="p-1 hover:bg-black/10 rounded-lg"
                     >
                         <span className="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
             )}
 
-            {/* Hero Ingestion Box */}
-            <div className="bg-gradient-to-br from-primary via-indigo-700 to-purple-800 p-6 md:p-10 rounded-3xl text-white shadow-xl space-y-6 relative overflow-hidden">
-                {/* Background decorative blurs */}
-                <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-                <div className="absolute bottom-0 left-1/3 -mb-12 w-48 h-48 bg-purple-400/20 rounded-full blur-xl pointer-events-none" />
+            {/* Clean Single-Surface Ingestion Card */}
+            <div className="bw-card p-6 md:p-8 space-y-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-violet-500 dark:text-violet-400">
+                            AI Video Parsing
+                        </span>
+                        <h3 className="text-xl md:text-2xl font-bold tracking-tight text-on-surface mt-1">
+                            Turn lectures into study guides
+                        </h3>
+                        <p className="text-xs text-on-surface-variant mt-1 max-w-lg">
+                            Paste a YouTube link or upload a recording, then assign it to a course section.
+                        </p>
+                    </div>
 
-                <div className="relative z-10 max-w-3xl mx-auto text-center space-y-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm border border-white/20">
-                        <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
-                        AI Lecture Assistant
-                    </span>
-                    <h3 className="font-headline-md text-2xl md:text-3xl font-extrabold tracking-tight">
-                        Turn Lectures into Study Guides
-                    </h3>
-                    <p className="text-white/80 text-sm max-w-xl mx-auto">
-                        Paste a YouTube link or upload lecture recordings. You can assign each lecture to an existing course section or create a new section.
-                    </p>
-                </div>
-
-                {/* Tab Switcher */}
-                <div className="relative z-10 flex justify-center">
-                    <div className="inline-flex bg-black/20 p-1 rounded-xl backdrop-blur-md border border-white/20">
+                    {/* Tab Switcher */}
+                    <div className="inline-flex bg-surface-subtle p-1 rounded-xl self-start">
                         <button
                             type="button"
                             onClick={() => setBannerMode('youtube')}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs md:text-sm font-bold transition-all ${
+                            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                                 bannerMode === 'youtube'
-                                    ? 'bg-white text-primary shadow-md'
-                                    : 'text-white/80 hover:text-white'
+                                    ? 'bg-gradient-to-r from-[#8942E5] to-[#AC6AFF] text-white shadow-sm'
+                                    : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
-                            <span className="material-symbols-outlined text-[18px]">smart_display</span>
+                            <span className="material-symbols-outlined text-[16px]">smart_display</span>
                             YouTube Lecture
                         </button>
                         <button
                             type="button"
                             onClick={() => setBannerMode('upload')}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs md:text-sm font-bold transition-all ${
+                            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                                 bannerMode === 'upload'
-                                    ? 'bg-white text-primary shadow-md'
-                                    : 'text-white/80 hover:text-white'
+                                    ? 'bg-gradient-to-r from-[#8942E5] to-[#AC6AFF] text-white shadow-sm'
+                                    : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
-                            <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                            <span className="material-symbols-outlined text-[16px]">upload_file</span>
                             Upload Recording
                         </button>
                     </div>
                 </div>
 
-                {/* Ingestion Inputs */}
-                <div className="relative z-10 max-w-2xl mx-auto bg-white/10 backdrop-blur-xl p-5 md:p-6 rounded-2xl border border-white/20 shadow-2xl">
-                    {bannerMode === 'youtube' ? (
-                        <form onSubmit={handleInitiateYoutube} className="space-y-4">
-                            <div className="flex flex-col sm:flex-row gap-3">
-                                <div className="relative flex-1">
-                                    <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">
-                                        link
-                                    </span>
-                                    <input
-                                        type="url"
-                                        value={inputUrl}
-                                        onChange={(e) => setInputUrl(e.target.value)}
-                                        placeholder="Paste YouTube URL (e.g. https://www.youtube.com/watch?v=...)"
-                                        className="w-full bg-white pl-10 pr-4 py-3 rounded-xl text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-white shadow-inner"
-                                        required
-                                    />
-                                </div>
-                                <button
-                                    type="submit"
-                                    className="bg-white hover:bg-slate-100 text-primary px-6 py-3 rounded-xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 flex-shrink-0"
-                                >
-                                    <span className="material-symbols-outlined text-[18px]">play_arrow</span>
-                                    <span>Process</span>
-                                </button>
-                            </div>
-                            <p className="text-xs text-white/70 text-center">
-                                When you click Process, you'll be asked to name the lecture and pick or create its course section.
-                            </p>
-                        </form>
-                    ) : (
-                        <div className="space-y-4">
-                            <div className="border-2 border-dashed border-white/30 hover:border-white/60 rounded-xl p-6 text-center cursor-pointer transition-colors bg-white/5">
+                {/* Direct Ingestion Input (no nested boxes) */}
+                {bannerMode === 'youtube' ? (
+                    <form onSubmit={handleInitiateYoutube} className="space-y-3">
+                        <div className="flex flex-col sm:flex-row gap-2.5">
+                            <div className="relative flex-1">
+                                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">
+                                    link
+                                </span>
                                 <input
-                                    type="file"
-                                    id="video-upload-file-banner"
-                                    accept="video/mp4,video/webm,video/quicktime,video/mkv"
-                                    onChange={handleFileSelected}
-                                    className="hidden"
+                                    type="url"
+                                    value={inputUrl}
+                                    onChange={(e) => setInputUrl(e.target.value)}
+                                    placeholder="Paste YouTube URL (e.g. https://www.youtube.com/watch?v=...)"
+                                    className="w-full bg-surface-subtle pl-10 pr-4 py-3 rounded-xl border border-border-subtle text-on-surface text-xs focus:outline-none focus:border-violet-500 transition-colors"
+                                    required
                                 />
-                                <label htmlFor="video-upload-file-banner" className="cursor-pointer block">
-                                    <span className="material-symbols-outlined text-[36px] text-white/80 mb-2">
-                                        cloud_upload
-                                    </span>
-                                    <div className="text-sm font-semibold text-white">
-                                        Click to select video recording (.mp4, .webm, .mov)
-                                    </div>
-                                    <div className="text-xs text-white/60 mt-1">
-                                        Selecting a file will prompt you to name it and choose its section.
-                                    </div>
-                                </label>
                             </div>
+                            <button
+                                type="submit"
+                                className="btn-cobalt px-6 py-3 shrink-0"
+                            >
+                                <span className="material-symbols-outlined text-[16px]">play_arrow</span>
+                                <span>Process</span>
+                            </button>
                         </div>
-                    )}
-                </div>
 
-                {/* Quick Sample Lectures */}
-                <div className="relative z-10 max-w-2xl mx-auto flex flex-wrap items-center justify-center gap-2 text-xs text-white/80">
-                    <span className="font-semibold text-white/90">Try a sample:</span>
-                    {SAMPLE_LECTURES.map((sample, idx) => (
-                        <button
-                            key={idx}
-                            type="button"
-                            onClick={() => handleSampleClick(sample)}
-                            className="bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-full border border-white/20 transition-colors text-white font-medium"
-                        >
-                            {sample.label}
-                        </button>
-                    ))}
-                </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-on-surface-variant">
+                            <span className="font-mono text-[11px] text-on-surface-variant">Try a sample:</span>
+                            {SAMPLE_LECTURES.map((sample, idx) => (
+                                <button
+                                    key={idx}
+                                    type="button"
+                                    onClick={() => handleSampleClick(sample)}
+                                    className="bg-surface-subtle hover:bg-surface-hover text-on-surface text-[11px] font-medium px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                                >
+                                    {sample.label}
+                                </button>
+                            ))}
+                        </div>
+                    </form>
+                ) : (
+                    <div className="border border-dashed border-border-subtle hover:border-violet-500/60 rounded-xl p-6 text-center cursor-pointer transition-colors bg-surface-subtle/50">
+                        <input
+                            type="file"
+                            id="video-upload-file-banner"
+                            accept="video/mp4,video/webm,video/quicktime,video/mkv"
+                            onChange={handleFileSelected}
+                            className="hidden"
+                        />
+                        <label htmlFor="video-upload-file-banner" className="cursor-pointer block">
+                            <span className="material-symbols-outlined text-[30px] text-violet-400 mb-1.5">
+                                cloud_upload
+                            </span>
+                            <div className="text-xs font-semibold text-on-surface">
+                                Click to select video recording (.mp4, .webm, .mov)
+                            </div>
+                            <div className="text-[11px] text-on-surface-variant mt-1">
+                                Selecting a file will prompt you to name it and choose its section.
+                            </div>
+                        </label>
+                    </div>
+                )}
             </div>
 
-            {/* Controls: Search, Subject Filter, Status Filter */}
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-surface-container/60 p-4 rounded-2xl border border-outline-variant">
+            {/* Clean Inline Search & Filter Controls */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                 {/* Search Bar */}
                 <div className="relative flex-1 max-w-md">
-                    <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">
+                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">
                         search
                     </span>
                     <input
@@ -472,28 +457,27 @@ const VideoLibraryPage = () => {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search video lectures by title..."
-                        className="w-full bg-surface pl-10 pr-4 py-2.5 rounded-xl border border-outline-variant text-sm text-on-surface focus:outline-none focus:border-primary shadow-sm"
+                        className="w-full bg-surface-card pl-9 pr-8 py-2.5 rounded-xl border border-border-subtle text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-violet-500 transition-colors"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
                         >
-                            <span className="material-symbols-outlined text-[18px]">cancel</span>
+                            <span className="material-symbols-outlined text-[16px]">cancel</span>
                         </button>
                     )}
                 </div>
 
                 {/* Filters */}
                 <div className="flex flex-wrap items-center gap-3">
-                    {/* Subject / Section Filter */}
                     <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-on-surface-variant">Section:</span>
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-on-surface-variant">Section:</span>
                         <select
                             value={filterSubjectId}
                             onChange={(e) => setFilterSubjectId(e.target.value)}
-                            className="bg-surface text-on-surface border border-outline-variant px-3 py-2 rounded-xl text-xs font-medium focus:outline-none focus:border-primary shadow-sm"
+                            className="bg-surface-card text-on-surface border border-border-subtle px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-violet-500 font-medium"
                         >
                             <option value="all">All Sections</option>
                             {subjects.map((s) => (
@@ -504,13 +488,12 @@ const VideoLibraryPage = () => {
                         </select>
                     </div>
 
-                    {/* Status Filter */}
                     <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-on-surface-variant">Status:</span>
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-on-surface-variant">Status:</span>
                         <select
                             value={filterStatus}
                             onChange={(e) => setFilterStatus(e.target.value)}
-                            className="bg-surface text-on-surface border border-outline-variant px-3 py-2 rounded-xl text-xs font-medium focus:outline-none focus:border-primary shadow-sm"
+                            className="bg-surface-card text-on-surface border border-border-subtle px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-violet-500 font-medium"
                         >
                             <option value="all">All Statuses</option>
                             <option value="completed">Ready</option>
@@ -528,13 +511,13 @@ const VideoLibraryPage = () => {
                     {[1, 2, 3, 4].map((n) => (
                         <div
                             key={n}
-                            className="bg-white border border-outline-variant rounded-2xl overflow-hidden shadow-sm animate-pulse"
+                            className="bw-card p-0 overflow-hidden animate-pulse"
                         >
-                            <div className="h-44 bg-slate-200" />
+                            <div className="h-44 bg-surface-subtle" />
                             <div className="p-5 space-y-3">
-                                <div className="h-3 w-1/3 bg-slate-200 rounded" />
-                                <div className="h-5 w-4/5 bg-slate-200 rounded" />
-                                <div className="h-3 w-1/2 bg-slate-200 rounded pt-3" />
+                                <div className="h-3 w-1/3 bg-surface-subtle rounded" />
+                                <div className="h-5 w-4/5 bg-surface-subtle rounded" />
+                                <div className="h-3 w-1/2 bg-surface-subtle rounded pt-3" />
                             </div>
                         </div>
                     ))}
@@ -553,20 +536,20 @@ const VideoLibraryPage = () => {
                 </div>
             ) : (
                 /* Clean Empty State */
-                <div className="bg-surface border border-dashed border-outline-variant rounded-3xl p-12 text-center max-w-xl mx-auto space-y-4">
-                    <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center">
-                        <span className="material-symbols-outlined text-[36px]">video_library</span>
+                <div className="bw-card p-12 text-center max-w-xl mx-auto space-y-4">
+                    <div className="w-12 h-12 rounded-2xl bg-violet-500/12 text-violet-500 dark:text-violet-400 mx-auto flex items-center justify-center">
+                        <span className="material-symbols-outlined text-[24px]">video_library</span>
                     </div>
                     <div className="space-y-1">
-                        <h4 className="font-headline-sm text-lg font-bold text-on-surface">
+                        <h4 className="text-lg font-bold text-on-surface">
                             {searchQuery || filterSubjectId !== 'all' || filterStatus !== 'all'
                                 ? 'No matching lectures found'
                                 : 'No videos in your library yet'}
                         </h4>
-                        <p className="text-on-surface-variant text-sm max-w-md mx-auto">
+                        <p className="text-on-surface-variant text-xs sm:text-sm max-w-md mx-auto">
                             {searchQuery || filterSubjectId !== 'all' || filterStatus !== 'all'
                                 ? 'Try adjusting your search query or filters to find what you need.'
-                                : 'Paste a YouTube video link or upload a course lecture recording above to begin generating AI transcripts and study materials.'}
+                                : 'Paste a YouTube video link or upload a lecture recording above to begin generating transcripts and study guides.'}
                         </p>
                     </div>
 
@@ -578,7 +561,7 @@ const VideoLibraryPage = () => {
                                 setFilterSubjectId('all');
                                 setFilterStatus('all');
                             }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container text-xs font-bold text-primary hover:bg-surface-container-high transition-colors"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-subtle text-xs font-semibold text-violet-500 hover:bg-violet-500/10 transition-colors cursor-pointer"
                         >
                             <span className="material-symbols-outlined text-[16px]">clear_all</span>
                             Reset Filters
@@ -588,7 +571,7 @@ const VideoLibraryPage = () => {
                             <button
                                 type="button"
                                 onClick={() => handleSampleClick(SAMPLE_LECTURES[0])}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-bold shadow hover:bg-primary/90 transition-all"
+                                className="btn-cobalt"
                             >
                                 <span className="material-symbols-outlined text-[18px]">add_circle</span>
                                 Paste Sample Deep Learning Lecture
@@ -602,16 +585,16 @@ const VideoLibraryPage = () => {
             {/* LECTURE CONFIGURATION MODAL (Asks for Lecture Name & Section)               */}
             {/* ========================================================================= */}
             {isConfigModalOpen && (
-                <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-                    <div className="bg-surface dark:bg-slate-900 border border-outline-variant w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+                    <div className="bg-surface-card border border-border-subtle w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
                         {/* Modal Header */}
-                        <div className="p-6 pb-4 border-b border-outline-variant flex items-center justify-between bg-surface-container/40">
+                        <div className="p-6 pb-4 border-b border-border-subtle flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-[24px]">topic</span>
+                                <div className="w-10 h-10 rounded-xl bg-violet-500/12 text-violet-500 dark:text-violet-400 flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-[22px]">topic</span>
                                 </div>
                                 <div>
-                                    <h3 className="font-headline-sm text-lg font-bold text-on-surface">
+                                    <h3 className="text-base font-bold text-on-surface">
                                         Add Lecture to Section
                                     </h3>
                                     <p className="text-xs text-on-surface-variant">
@@ -623,7 +606,7 @@ const VideoLibraryPage = () => {
                                 type="button"
                                 onClick={() => setIsConfigModalOpen(false)}
                                 disabled={modalSubmitting}
-                                className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors"
+                                className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-subtle rounded-lg transition-colors"
                             >
                                 <span className="material-symbols-outlined text-[20px]">close</span>
                             </button>
@@ -633,29 +616,29 @@ const VideoLibraryPage = () => {
                         <form onSubmit={handleConfirmAddVideo} className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
                             {/* Error Alert */}
                             {modalError && (
-                                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+                                <div className="p-3 bg-rose-500/15 border border-rose-500/35 text-rose-400 rounded-xl text-xs flex items-center gap-2">
                                     <span className="material-symbols-outlined text-[18px]">error</span>
                                     <span>{modalError}</span>
                                 </div>
                             )}
 
                             {/* Lecture Source Summary / Thumbnail */}
-                            <div className="bg-surface-container p-3.5 rounded-2xl border border-outline-variant flex items-center gap-3">
+                            <div className="bg-surface-subtle p-3.5 rounded-xl border border-border-subtle flex items-center gap-3">
                                 {modalSource === 'youtube' ? (
                                     <>
                                         {ytPreviewThumb ? (
                                             <img
                                                 src={ytPreviewThumb}
                                                 alt="YouTube Preview"
-                                                className="w-16 h-12 object-cover rounded-lg border border-outline-variant flex-shrink-0"
+                                                className="w-16 h-12 object-cover rounded-lg border border-border-subtle flex-shrink-0"
                                             />
                                         ) : (
-                                            <div className="w-16 h-12 bg-red-600/10 text-red-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                                            <div className="w-16 h-12 bg-red-600/15 text-red-500 rounded-lg flex items-center justify-center flex-shrink-0">
                                                 <span className="material-symbols-outlined text-[24px]">smart_display</span>
                                             </div>
                                         )}
                                         <div className="min-w-0 flex-1">
-                                            <span className="inline-block px-2 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wider mb-0.5">
+                                            <span className="inline-block px-2 py-0.5 rounded bg-red-500/15 text-red-400 text-[10px] font-mono font-bold uppercase tracking-wider mb-0.5">
                                                 YouTube
                                             </span>
                                             <p className="text-xs text-on-surface-variant truncate font-mono">
@@ -665,11 +648,11 @@ const VideoLibraryPage = () => {
                                     </>
                                 ) : (
                                     <>
-                                        <div className="w-14 h-12 bg-primary/10 text-primary rounded-lg flex items-center justify-center flex-shrink-0">
+                                        <div className="w-14 h-12 bg-violet-500/15 text-violet-400 rounded-lg flex items-center justify-center flex-shrink-0">
                                             <span className="material-symbols-outlined text-[24px]">video_file</span>
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <span className="inline-block px-2 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider mb-0.5">
+                                            <span className="inline-block px-2 py-0.5 rounded bg-violet-500/15 text-violet-400 text-[10px] font-mono font-bold uppercase tracking-wider mb-0.5">
                                                 Local Recording
                                             </span>
                                             <p className="text-xs font-medium text-on-surface truncate">
@@ -685,7 +668,7 @@ const VideoLibraryPage = () => {
 
                             {/* Step 1: Lecture Name */}
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-bold text-on-surface">
+                                <label className="block text-xs font-semibold text-on-surface">
                                     Lecture Name / Title <span className="text-rose-500">*</span>
                                 </label>
                                 <input
@@ -693,7 +676,7 @@ const VideoLibraryPage = () => {
                                     value={modalLectureName}
                                     onChange={(e) => setModalLectureName(e.target.value)}
                                     placeholder="e.g. Lecture 4: Neural Networks & Backpropagation"
-                                    className="w-full bg-surface border border-outline-variant px-3.5 py-2.5 rounded-xl text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm"
+                                    className="w-full bg-surface-subtle border border-border-subtle px-3.5 py-2.5 rounded-xl text-sm text-on-surface focus:outline-none focus:border-violet-500"
                                     required
                                     autoFocus
                                 />
@@ -703,19 +686,19 @@ const VideoLibraryPage = () => {
                             </div>
 
                             {/* Step 2: Choose / Create Section */}
-                            <div className="space-y-2 pt-2 border-t border-outline-variant/60">
-                                <label className="block text-xs font-bold text-on-surface">
+                            <div className="space-y-2 pt-3 border-t border-border-subtle">
+                                <label className="block text-xs font-semibold text-on-surface">
                                     Select or Add Section <span className="text-rose-500">*</span>
                                 </label>
 
                                 {/* Section Type Segmented Switcher */}
-                                <div className="grid grid-cols-2 gap-2 p-1 bg-surface-container rounded-xl">
+                                <div className="grid grid-cols-2 gap-2 p-1 bg-surface-subtle rounded-xl">
                                     <button
                                         type="button"
                                         onClick={() => setModalSectionType('existing')}
-                                        className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                                        className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                             modalSectionType === 'existing'
-                                                ? 'bg-white dark:bg-slate-800 text-primary shadow-sm'
+                                                ? 'bg-gradient-to-r from-[#8942E5] to-[#AC6AFF] text-white shadow-sm'
                                                 : 'text-on-surface-variant hover:text-on-surface'
                                         }`}
                                     >
@@ -726,9 +709,9 @@ const VideoLibraryPage = () => {
                                     <button
                                         type="button"
                                         onClick={() => setModalSectionType('new')}
-                                        className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                                        className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                             modalSectionType === 'new'
-                                                ? 'bg-white dark:bg-slate-800 text-primary shadow-sm'
+                                                ? 'bg-gradient-to-r from-[#8942E5] to-[#AC6AFF] text-white shadow-sm'
                                                 : 'text-on-surface-variant hover:text-on-surface'
                                         }`}
                                     >
@@ -745,7 +728,7 @@ const VideoLibraryPage = () => {
                                                 <select
                                                     value={modalSelectedSubjectId}
                                                     onChange={(e) => setModalSelectedSubjectId(e.target.value)}
-                                                    className="w-full bg-surface border border-outline-variant px-3.5 py-2.5 rounded-xl text-sm font-medium text-on-surface focus:outline-none focus:border-primary shadow-sm appearance-none"
+                                                    className="w-full bg-surface-subtle border border-border-subtle px-3.5 py-2.5 rounded-xl text-sm font-medium text-on-surface focus:outline-none focus:border-violet-500 appearance-none"
                                                     required
                                                 >
                                                     {subjects.map((s) => (
@@ -759,8 +742,8 @@ const VideoLibraryPage = () => {
                                                 </span>
                                             </div>
                                         ) : (
-                                            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs">
-                                                No existing sections found. Switch to "Create New Section" above to add your first course section.
+                                            <div className="p-3 bg-amber-500/15 border border-amber-500/30 rounded-xl text-amber-300 text-xs">
+                                                No existing sections found. Switch to &quot;Create New Section&quot; above to add your first course section.
                                             </div>
                                         )}
                                         <p className="text-[11px] text-on-surface-variant">
@@ -775,7 +758,7 @@ const VideoLibraryPage = () => {
                                             value={modalNewSectionName}
                                             onChange={(e) => setModalNewSectionName(e.target.value)}
                                             placeholder="Enter new section name (e.g. Deep Learning, Module 1...)"
-                                            className="w-full bg-surface border border-outline-variant px-3.5 py-2.5 rounded-xl text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm"
+                                            className="w-full bg-surface-subtle border border-border-subtle px-3.5 py-2.5 rounded-xl text-sm text-on-surface focus:outline-none focus:border-violet-500"
                                             required
                                         />
                                         <p className="text-[11px] text-on-surface-variant">
@@ -786,19 +769,19 @@ const VideoLibraryPage = () => {
                             </div>
 
                             {/* Modal Actions */}
-                            <div className="pt-4 border-t border-outline-variant flex items-center justify-end gap-3">
+                            <div className="pt-4 border-t border-border-subtle flex items-center justify-end gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setIsConfigModalOpen(false)}
                                     disabled={modalSubmitting}
-                                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-on-surface-variant hover:bg-surface-container transition-colors"
+                                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-subtle transition-colors cursor-pointer"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={modalSubmitting}
-                                    className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 disabled:opacity-60"
+                                    className="btn-cobalt px-6 py-2.5 disabled:opacity-60"
                                 >
                                     {modalSubmitting ? (
                                         <>

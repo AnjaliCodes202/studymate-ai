@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 
+/**
+ * StudyMate Authentication — Brainwave AI Dark Aesthetic
+ */
 const LoginPage = () => {
     const navigate = useNavigate();
     const { login, loginWithGoogle } = useAuth();
@@ -117,235 +120,210 @@ const LoginPage = () => {
     };
 
     return (
-        <div className="min-h-screen flex flex-col lg:flex-row bg-[#08070e] text-[#f3effc] relative overflow-hidden font-sans">
-            {/* Ambient Lighting Orbs (Lumina & Sci-fi inspired) */}
-            <div className="absolute -top-32 -left-32 w-96 h-96 bg-primary/25 rounded-full blur-[120px] pointer-events-none" />
-            <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-amber-500/15 rounded-full blur-[140px] pointer-events-none" />
-            <div className="absolute top-1/3 right-10 w-80 h-80 bg-cyan-500/15 rounded-full blur-[120px] pointer-events-none" />
-
-            {/* Left Column: Visual Storytelling & Atmospheric AI Canvas */}
-            <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-16 relative z-10 border-r border-white/5 bg-gradient-to-br from-white/[0.02] to-transparent">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-amber-400 p-[1px] shadow-lg shadow-primary/30">
-                        <div className="w-full h-full bg-[#0d0b18] rounded-[15px] flex items-center justify-center">
-                            <span className="material-symbols-outlined text-amber-400 text-xl">auto_awesome</span>
-                        </div>
-                    </div>
-                    <div>
-                        <span className="font-headline-sm font-black text-white text-xl tracking-tight">StudyMate AI</span>
-                        <span className="block text-[10px] uppercase font-bold tracking-widest text-amber-400/90">Autonomous Study Partner</span>
-                    </div>
-                </div>
-
-                {/* Ethereal Glow & Visual Focal Point */}
-                <div className="my-auto max-w-lg space-y-8">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
-                        <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                        <span className="text-xs font-semibold text-amber-200">AI-Powered Active Recall</span>
-                    </div>
-
-                    <h1 className="text-5xl font-black tracking-tight leading-[1.15] text-white">
-                        Master Any Subject <br />
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-violet-300 to-cyan-300">
-                            At The Speed of Thought.
-                        </span>
-                    </h1>
-
-                    <p className="text-sm text-[#a4a0ba] leading-relaxed max-w-md">
-                        Connect your classroom lectures, generate concept breakdowns, test with interactive 3D flashcards, and simulate exam quizzes in seconds.
-                    </p>
-
-                    {/* Feature Pills */}
-                    <div className="flex flex-wrap gap-2.5 pt-2">
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#d3cfe6]">
-                            <span className="material-symbols-outlined text-amber-400 text-[16px]">menu_book</span>
-                            <span>Lecture Decomposition</span>
-                        </div>
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#d3cfe6]">
-                            <span className="material-symbols-outlined text-cyan-400 text-[16px]">style</span>
-                            <span>3D Flashcards</span>
-                        </div>
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#d3cfe6]">
-                            <span className="material-symbols-outlined text-violet-400 text-[16px]">quiz</span>
-                            <span>Smart Quizzes</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Bottom Quote & Trust */}
-                <div className="pt-8 border-t border-white/5 flex items-center justify-between text-xs text-[#8f8aa7]">
-                    <div className="flex items-center gap-3">
-                        <div className="flex -space-x-2">
-                            <div className="w-7 h-7 rounded-full bg-violet-600 flex items-center justify-center text-[10px] font-bold text-white ring-2 ring-[#08070e]">CS</div>
-                            <div className="w-7 h-7 rounded-full bg-amber-600 flex items-center justify-center text-[10px] font-bold text-white ring-2 ring-[#08070e]">EE</div>
-                            <div className="w-7 h-7 rounded-full bg-cyan-600 flex items-center justify-center text-[10px] font-bold text-white ring-2 ring-[#08070e]">ME</div>
-                        </div>
-                        <span>Empowering thousands of university students</span>
-                    </div>
-                    <span>v2.4 Pro</span>
-                </div>
+        <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-8 lg:p-12 bg-[#0E0C15] text-white font-sans relative overflow-hidden">
+            {/* Subtle Brainwave Radial Glow & Hairline Grid */}
+            <div className="fixed inset-0 bw-grid-bg pointer-events-none opacity-60 z-0" />
+            <div className="absolute inset-0 pointer-events-none z-0">
+                <div className="absolute -top-40 -left-40 w-[560px] h-[560px] rounded-full bg-[#8942E5]/18 blur-[160px]" />
+                <div className="absolute -bottom-32 -right-32 w-[520px] h-[520px] rounded-full bg-[#AC6AFF]/12 blur-[180px]" />
             </div>
 
-            {/* Right Column: Liquid Glass Auth Form */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative z-10">
-                <div className="w-full max-w-md liquid-glass rounded-3xl p-8 sm:p-10 border border-white/[0.12] shadow-2xl relative">
-                    {/* Header */}
-                    <div className="mb-8">
-                        <div className="lg:hidden flex items-center gap-2 mb-6">
-                            <span className="material-symbols-outlined text-amber-400 text-2xl">auto_awesome</span>
-                            <span className="font-black text-lg text-white">StudyMate AI</span>
+            {/* MAIN COMPOSITION */}
+            <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center relative z-20">
+                
+                {/* LEFT HERO VISTA */}
+                <div className="lg:col-span-6 flex flex-col justify-center space-y-6 lg:pr-6 text-left">
+                    <Link to="/" className="inline-flex items-center gap-3 w-fit group cursor-pointer">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8942E5] to-[#AC6AFF] text-white font-bold flex items-center justify-center text-xs shadow-lg shadow-[#8942E5]/30">
+                            SM
                         </div>
-                        <h2 className="text-3xl font-bold tracking-tight text-white mb-2">Welcome Back</h2>
-                        <p className="text-xs text-[#a4a0ba]">Sign in to continue to your intelligent study dashboard</p>
+                        <div>
+                            <span className="font-bold text-xl tracking-tight text-white block leading-none">StudyMate</span>
+                            <span className="text-[10px] font-mono uppercase tracking-widest text-[#AC6AFF] font-semibold">Academic AI</span>
+                        </div>
+                    </Link>
+
+                    <div className="space-y-3 pt-2">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#15131D] border border-[#262335] text-[11px] font-mono uppercase tracking-wider text-[#CAC6DD]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#7ADB78]" />
+                            AI Study Workspace
+                        </div>
+                        <h1 className="text-4xl sm:text-5xl font-bold text-white tracking-tight leading-[1.12]">
+                            Welcome back.
+                        </h1>
+                        <p className="text-sm sm:text-base text-[#ADA8C3] leading-relaxed max-w-md">
+                            Pick up right where you left off with lecture notes, grounded Q&amp;A, flashcards, and Classroom deadlines.
+                        </p>
                     </div>
 
-                    {/* Google Sign In Button (Liquid Glass style) */}
-                    <button
-                        type="button"
-                        id="google-signin-btn"
-                        onClick={handleGoogleSignIn}
-                        disabled={isGoogleSubmitting || isSubmitting}
-                        className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 hover:border-white/20 transition-all text-xs font-semibold text-white shadow-sm hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
-                    >
-                        {isGoogleSubmitting ? (
-                            <>
-                                <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                                <span>Authenticating with Google…</span>
-                            </>
-                        ) : (
-                            <>
-                                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-4 h-4" />
-                                <span>Continue with Google</span>
-                            </>
-                        )}
-                    </button>
-
-                    {/* Quick Demo Student Access Button */}
-                    <button
-                        type="button"
-                        id="demo-student-btn"
-                        onClick={handleDemoStudentLogin}
-                        disabled={isGoogleSubmitting || isSubmitting}
-                        className="w-full mt-2.5 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-amber-400/10 hover:bg-amber-400/15 border border-amber-400/20 text-[11px] font-semibold text-amber-300 transition-all cursor-pointer"
-                    >
-                        <span className="material-symbols-outlined text-[16px]">bolt</span>
-                        <span>1-Click KIIT Student Demo Sign In (Anjali)</span>
-                    </button>
-
-                    <div className="flex items-center gap-4 my-6">
-                        <div className="h-px bg-white/10 flex-1" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#797591]">or sign in with email</span>
-                        <div className="h-px bg-white/10 flex-1" />
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                        <span className="px-3 py-1.5 rounded-lg bg-[#15131D] border border-[#262335] text-[11px] font-mono text-[#CAC6DD] flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[14px] text-[#AC6AFF]">verified</span>
+                            Cited Course Answers
+                        </span>
+                        <span className="px-3 py-1.5 rounded-lg bg-[#15131D] border border-[#262335] text-[11px] font-mono text-[#CAC6DD] flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[14px] text-[#7ADB78]">sync</span>
+                            Google Classroom Sync
+                        </span>
                     </div>
+                </div>
 
-                    {/* Form */}
-                    <form className="space-y-4" onSubmit={handleSubmit}>
-                        {error && (
-                            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-                                <span className="material-symbols-outlined text-base">error</span>
-                                <span>{error}</span>
+                {/* RIGHT CARD */}
+                <div className="lg:col-span-6 w-full max-w-md mx-auto">
+                    <div className="bw-gradient-border rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+                        <div className="rounded-[15px] p-7 sm:p-9 bg-[#15131D] relative">
+                            {/* Card Header Title */}
+                            <div className="mb-6">
+                                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">Sign in</h2>
+                                <p className="text-xs text-[#ADA8C3] mt-1">
+                                    Access your courses and study workspace
+                                </p>
                             </div>
-                        )}
 
-                        {/* Email Input */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-[#d3cfe6]" htmlFor="email">
-                                University Email
-                            </label>
-                            <div className="relative flex items-center">
-                                <span className="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px]">
-                                    mail
-                                </span>
-                                <input
-                                    id="email"
-                                    type="email"
-                                    autoComplete="email"
-                                    required
-                                    placeholder="name@university.edu"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-3 bg-white/[0.04] border border-white/10 focus:border-primary/80 focus:ring-1 focus:ring-primary/80 rounded-2xl text-xs text-white placeholder-slate-500 outline-none transition-all"
-                                />
-                            </div>
-                        </div>
+                            {/* 1-Click Google Sign In */}
+                            <button
+                                type="button"
+                                id="google-signin-btn"
+                                onClick={handleGoogleSignIn}
+                                disabled={isGoogleSubmitting || isSubmitting}
+                                className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-[#262335] bg-[#1B1826] hover:bg-[#252134] text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                                {isGoogleSubmitting ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                        <span>Connecting with Google…</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-4 h-4" />
+                                        <span>Continue with Google</span>
+                                    </>
+                                )}
+                            </button>
 
-                        {/* Password Input */}
-                        <div className="space-y-1.5">
-                            <div className="flex justify-between items-center">
-                                <label className="text-xs font-semibold text-[#d3cfe6]" htmlFor="password">
-                                    Password
-                                </label>
-                                <a href="#forgot" onClick={(e) => e.preventDefault()} className="text-[11px] text-amber-400/90 hover:text-amber-300 transition-colors">
-                                    Forgot password?
-                                </a>
+                            {/* 1-Click KIIT Student Demo Sign In */}
+                            <button
+                                type="button"
+                                id="demo-student-btn"
+                                onClick={handleDemoStudentLogin}
+                                disabled={isGoogleSubmitting || isSubmitting}
+                                className="w-full mt-2.5 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#AC6AFF]/35 bg-[#AC6AFF]/10 hover:bg-[#AC6AFF]/18 text-xs font-semibold text-[#D6B8FF] transition-colors cursor-pointer"
+                            >
+                                <span className="material-symbols-outlined text-[15px] text-[#AC6AFF]">bolt</span>
+                                <span>1-Click KIIT Student Demo Sign In (Anjali)</span>
+                            </button>
+
+                            {/* Divider */}
+                            <div className="flex items-center gap-3 my-5">
+                                <div className="h-px bg-[#262335] flex-1" />
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-[#757185]">or sign in with email</span>
+                                <div className="h-px bg-[#262335] flex-1" />
                             </div>
-                            <div className="relative flex items-center">
-                                <span className="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px]">
-                                    lock
-                                </span>
-                                <input
-                                    id="password"
-                                    type={showPassword ? 'text' : 'password'}
-                                    autoComplete="current-password"
-                                    required
-                                    placeholder="••••••••"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full pl-10 pr-10 py-3 bg-white/[0.04] border border-white/10 focus:border-primary/80 focus:ring-1 focus:ring-primary/80 rounded-2xl text-xs text-white placeholder-slate-500 outline-none transition-all"
-                                />
+
+                            {/* FORM */}
+                            <form className="space-y-4" onSubmit={handleSubmit}>
+                                {error && (
+                                    <div className="p-3 rounded-xl bg-[#FF776F]/15 border border-[#FF776F]/35 text-[#FFB4AF] text-xs flex items-center gap-2 font-medium">
+                                        <span className="material-symbols-outlined text-sm">error</span>
+                                        <span>{error}</span>
+                                    </div>
+                                )}
+
+                                {/* Username / University Email */}
+                                <div className="space-y-1.5 text-left">
+                                    <label className="text-xs font-medium text-[#CAC6DD] block" htmlFor="email">
+                                        University Email
+                                    </label>
+                                    <div className="relative flex items-center">
+                                        <input
+                                            id="email"
+                                            type="email"
+                                            autoComplete="email"
+                                            required
+                                            placeholder="name@university.edu"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            className="w-full px-4 py-2.5 rounded-xl bg-[#0E0C15] border border-[#262335] focus:border-[#AC6AFF] focus:ring-1 focus:ring-[#AC6AFF] text-xs text-white placeholder-[#757185] outline-none transition-colors"
+                                        />
+                                        <span className="material-symbols-outlined absolute right-3.5 text-[#757185] text-[18px]">
+                                            person
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Password */}
+                                <div className="space-y-1.5 text-left">
+                                    <label className="text-xs font-medium text-[#CAC6DD] block" htmlFor="password">
+                                        Password
+                                    </label>
+                                    <div className="relative flex items-center">
+                                        <input
+                                            id="password"
+                                            type={showPassword ? 'text' : 'password'}
+                                            autoComplete="current-password"
+                                            required
+                                            placeholder="••••••••"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            className="w-full px-4 py-2.5 rounded-xl bg-[#0E0C15] border border-[#262335] focus:border-[#AC6AFF] focus:ring-1 focus:ring-[#AC6AFF] text-xs text-white placeholder-[#757185] outline-none transition-colors"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute right-3.5 text-[#757185] hover:text-white transition-colors cursor-pointer"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">
+                                                {showPassword ? 'visibility_off' : 'visibility'}
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Remember me Checkbox */}
+                                <div className="flex items-center justify-between pt-0.5">
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            id="remember-me"
+                                            type="checkbox"
+                                            checked={rememberMe}
+                                            onChange={(e) => setRememberMe(e.target.checked)}
+                                            className="w-4 h-4 rounded border-[#262335] bg-[#0E0C15] text-[#8942E5] accent-[#8942E5] focus:ring-0 cursor-pointer"
+                                        />
+                                        <label htmlFor="remember-me" className="text-xs text-[#ADA8C3] cursor-pointer">
+                                            Remember me
+                                        </label>
+                                    </div>
+                                    <a href="#forgot" onClick={(e) => e.preventDefault()} className="text-xs text-[#757185] hover:text-[#CAC6DD] transition-colors">
+                                        Forgot password?
+                                    </a>
+                                </div>
+
+                                {/* SIGN IN Button */}
                                 <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3.5 text-slate-400 hover:text-white transition-colors"
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    className="w-full py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-[#8942E5] to-[#AC6AFF] hover:from-[#9855F0] hover:to-[#B980FF] shadow-[0_8px_24px_rgba(137,66,229,0.3)] flex items-center justify-center gap-2 mt-2 cursor-pointer disabled:opacity-50 transition-all"
                                 >
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        {showPassword ? 'visibility_off' : 'visibility'}
-                                    </span>
+                                    {isSubmitting ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            <span>Signing In…</span>
+                                        </>
+                                    ) : (
+                                        <span>Sign In</span>
+                                    )}
                                 </button>
-                            </div>
+                            </form>
+
+                            {/* Bottom Links */}
+                            <p className="mt-6 text-center text-xs text-[#ADA8C3]">
+                                Don&apos;t have an account?{' '}
+                                <Link to="/signup" className="text-[#AC6AFF] hover:text-white font-semibold transition-colors">
+                                    Sign Up
+                                </Link>
+                            </p>
                         </div>
-
-                        {/* Remember me checkbox */}
-                        <div className="flex items-center gap-2 pt-1">
-                            <input
-                                id="remember-me"
-                                type="checkbox"
-                                checked={rememberMe}
-                                onChange={(e) => setRememberMe(e.target.checked)}
-                                className="w-4 h-4 rounded border-white/20 bg-white/5 text-primary focus:ring-0 cursor-pointer"
-                            />
-                            <label htmlFor="remember-me" className="text-xs text-[#a4a0ba] cursor-pointer">
-                                Keep me signed in on this device
-                            </label>
-                        </div>
-
-                        {/* Submit Button (Liquid Pill Amber/Gold Inspired) */}
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="w-full liquid-pill liquid-pill-amber py-3.5 text-xs font-bold text-slate-950 uppercase tracking-wider flex items-center justify-center gap-2 mt-4 cursor-pointer disabled:opacity-60"
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                                    <span>Signing In…</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span>Sign In</span>
-                                    <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                                </>
-                            )}
-                        </button>
-                    </form>
-
-                    {/* Bottom Link */}
-                    <p className="mt-8 text-center text-xs text-[#a4a0ba]">
-                        New to StudyMate?{' '}
-                        <Link to="/signup" className="text-amber-400 font-bold hover:underline transition-all">
-                            Create an account
-                        </Link>
-                    </p>
+                    </div>
                 </div>
             </div>
         </div>

@@ -18,7 +18,7 @@ WORKDIR /app
 # before use and video transcription fails without it. It is installed here
 # rather than left to the host because that is the whole point of the image.
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y ffmpeg curl \
+    && apt-get install --no-install-recommends -y ffmpeg curl libgl1 libglib2.0-0 libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Dependencies first so a source change does not reinstall torch. The lock file

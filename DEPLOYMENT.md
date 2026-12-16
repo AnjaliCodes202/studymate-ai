@@ -55,7 +55,7 @@ Only what the browser needs is published. MongoDB, Redis, Qdrant, the worker and
 This trips people up, so it is worth stating plainly.
 
 - Containers reach each other by **service name**: the AI service is told `GATEWAY_BASE_URL=http://api:5000`.
-- The browser is **outside** the compose network and cannot resolve `api`, so the frontend bundle is built with `VITE_API_URL=http://localhost:5000/api`.
+- The browser is **outside** the compose network and cannot resolve `api`, so the frontend bundle is built with `VITE_API_URL=http://localhost:5000/api/v1`.
 
 They are not inconsistent — they have different audiences.
 
@@ -143,3 +143,20 @@ Adding TLS is deliberately out of scope. Do not "fix" this by removing the `Secu
 - **Running the stack and `node tests/run.mjs` at the same time can exhaust memory.** The host suites load their own copy of torch and transformers, and the containers are already holding one. On a memory-constrained machine `test_document_formats.py` dies with `MemoryError`. Stop the stack before a full host run.
 - `GATEWAY_PUBLIC_URL` is set to the container address `http://api:5000` because the AI service is the consumer that matters (`ARCH-2`, `ARCH-3`). A lecture's stored `fileUrl` therefore holds an address the **browser** cannot resolve. Nothing in the frontend fetches it today — video playback uses the relative `/uploads/...` path resolved against the browser-facing origin — but a future feature that surfaced `fileUrl` directly would need this reconsidered.
 - No TLS, reverse proxy, monitoring, log aggregation, backup schedule or secret management. Out of scope by decision.
+
+---
+
+## Cloud VPS Deployment with HTTPS & Auto-Deploy (`docker-compose.prod.yml`)
+
+For a free-of-subscription cloud VM (such as **Oracle Cloud Always Free** or **Azure for Students** Ubuntu VM), use the production overlay alongside [docker-compose.yml](docker-compose.yml):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait
+```
+
+What the production overlay adds:
+- **`proxy` (`proxy/Caddyfile`):** Automatic Let's Encrypt HTTPS on ports `80`/`443` (works with your custom domain or a free `<PUBLIC_IP>.sslip.io` domain), unbuffered SSE streaming for `/api/*`, and `/uploads/*` routing so `Secure` session cookies work cleanly.
+- **Unpublished internal ports:** Direct HTTP ports (`5000` and `8080`) are cleared in production so all external traffic terminates TLS at Caddy.
+- **Free Cloud LLM (Groq):** Configure `QWEN_BASE_URL=https://api.groq.com/openai/v1` and `QWEN_API_KEY` in `.env` (see `.env.prod.example`) so AI features run 24/7 without host Ollama.
+- **First-time server bootstrap:** Run `bash scripts/deploy-vps.sh` on the VM to install Docker, generate strong random secrets in `.env`, set your domain, and launch the stack.
+- **Zero-touch auto-updates on push:** Push the repo to GitHub and configure `VPS_HOST`, `VPS_USER`, and `VPS_SSH_KEY` (and optional `VPS_APP_DIR`) in **GitHub Repository Settings → Secrets and variables → Actions**. Every push to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) to verify, pull, rebuild, and restart updated containers automatically.

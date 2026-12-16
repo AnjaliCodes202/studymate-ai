@@ -20,9 +20,9 @@ COPY . .
 # It is the address the BROWSER uses, which is not the address the containers use
 # among themselves. The browser is outside the compose network, so this is a
 # published host port, not the `api` service name.
-ARG VITE_API_URL=http://localhost:5000/api
+ARG VITE_API_URL=http://localhost:5000/api/v1
 ENV VITE_API_URL=$VITE_API_URL
-ARG VITE_GOOGLE_CLIENT_ID=437545190972-cie9i1i1ndi8qd0cl55adfb3ffrks672.apps.googleusercontent.com
+ARG VITE_GOOGLE_CLIENT_ID=
 ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 
 RUN npm run build
