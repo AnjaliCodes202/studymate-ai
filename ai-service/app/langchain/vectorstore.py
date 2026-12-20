@@ -20,13 +20,31 @@ _vectorstore: Optional[QdrantVectorStore] = None
 
 def get_qdrant_client() -> QdrantClient:
     """
-    Returns a shared, thread-safe singleton instance of QdrantClient.
-    Verifies that Qdrant is reachable and logs connection status.
+    Returns a shared, thread-safe singleton vector client (Qdrant by default,
+    or Upstash Vector REST client when VECTOR_PROVIDER=upstash).
     """
     global _qdrant_client
     if _qdrant_client is None:
         with _client_lock:
             if _qdrant_client is None:
+                if (llm_settings.VECTOR_PROVIDER or "qdrant").strip().lower() == "upstash":
+                    from app.langchain.upstash_vector import UpstashVectorClient
+
+                    if not llm_settings.UPSTASH_VECTOR_REST_URL or not llm_settings.UPSTASH_VECTOR_REST_TOKEN:
+                        raise RuntimeError(
+                            "UPSTASH_VECTOR_REST_URL and UPSTASH_VECTOR_REST_TOKEN are required when VECTOR_PROVIDER=upstash."
+                        )
+                    logger.info("Connecting to Upstash Vector...")
+                    client = UpstashVectorClient(
+                        rest_url=llm_settings.UPSTASH_VECTOR_REST_URL,
+                        rest_token=llm_settings.UPSTASH_VECTOR_REST_TOKEN,
+                        collection_name=llm_settings.QDRANT_COLLECTION,
+                    )
+                    client.get_collections()
+                    logger.info("Connected to Upstash Vector.")
+                    _qdrant_client = client
+                    return _qdrant_client
+
                 logger.info("Connecting to Qdrant...")
                 url_or_location = llm_settings.QDRANT_URL
                 if url_or_location == ":memory:" or not url_or_location.startswith(
@@ -88,10 +106,18 @@ def get_vectorstore() -> QdrantVectorStore:
                     logger.info("Collection created successfully.")
 
                 embeddings = get_embeddings()
-                _vectorstore = QdrantVectorStore(
-                    client=client,
-                    collection_name=collection_name,
-                    embedding=embeddings,
-                )
+                if (llm_settings.VECTOR_PROVIDER or "qdrant").strip().lower() == "upstash":
+                    from app.langchain.upstash_vector import UpstashLangChainVectorStore
+
+                    _vectorstore = UpstashLangChainVectorStore(
+                        client=client,
+                        embedding=embeddings,
+                    )
+                else:
+                    _vectorstore = QdrantVectorStore(
+                        client=client,
+                        collection_name=collection_name,
+                        embedding=embeddings,
+                    )
                 logger.info("VectorStore initialized.")
     return _vectorstore

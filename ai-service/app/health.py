@@ -52,7 +52,30 @@ PROBE_TIMEOUT_SECONDS = 3
 
 
 def _probe_qdrant() -> Dict[str, Any]:
-    """Asks Qdrant to list its collections. Never raises."""
+    """Probes the configured vector backend (Qdrant or Upstash Vector). Never raises."""
+    if (llm_settings.VECTOR_PROVIDER or "qdrant").strip().lower() == "upstash":
+        try:
+            from app.langchain.upstash_vector import UpstashVectorClient
+
+            if not llm_settings.UPSTASH_VECTOR_REST_URL or not llm_settings.UPSTASH_VECTOR_REST_TOKEN:
+                return {"ok": False, "error": "ConfigurationError: UPSTASH_VECTOR_REST_URL or TOKEN missing"}
+            client = UpstashVectorClient(
+                rest_url=llm_settings.UPSTASH_VECTOR_REST_URL,
+                rest_token=llm_settings.UPSTASH_VECTOR_REST_TOKEN,
+                collection_name=llm_settings.QDRANT_COLLECTION,
+                timeout=PROBE_TIMEOUT_SECONDS,
+            )
+            info = client.info(timeout=PROBE_TIMEOUT_SECONDS)
+            return {
+                "ok": True,
+                "provider": "upstash",
+                "vector_count": info.get("vectorCount", 0),
+                "dimension": info.get("dimension"),
+            }
+        except Exception as error:
+            logger.warning("Readiness probe: Upstash Vector unreachable (%s)", error)
+            return {"ok": False, "provider": "upstash", "error": f"{type(error).__name__}: {error}"}
+
     url = llm_settings.QDRANT_URL
     try:
         # A dedicated short-timeout client rather than the shared singleton from

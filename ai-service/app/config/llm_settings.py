@@ -37,6 +37,11 @@ class LLMSettings(BaseSettings):
     # if the two ever drift, this side fails closed.
     MAX_VIDEO_DOWNLOAD_BYTES: int = 2 * 1024 * 1024 * 1024  # 2GB
 
+    # Vector DB Provider ("qdrant" default for local/Docker, "upstash" for zero-card cloud)
+    VECTOR_PROVIDER: str = os.getenv("VECTOR_PROVIDER", "qdrant")
+    UPSTASH_VECTOR_REST_URL: Optional[str] = os.getenv("UPSTASH_VECTOR_REST_URL", None)
+    UPSTASH_VECTOR_REST_TOKEN: Optional[str] = os.getenv("UPSTASH_VECTOR_REST_TOKEN", None)
+
     # Qdrant Vector DB Settings
     QDRANT_URL: str = os.getenv("QDRANT_URL", "http://localhost:6333")
     QDRANT_API_KEY: Optional[str] = os.getenv("QDRANT_API_KEY", None)
