@@ -1,0 +1,87 @@
+# Render Blueprint for StudyMate (Free Tier: Vercel Frontend + Render API & AI + Managed DBs)
+# Deploy via: https://dashboard.render.com/blueprint/new -> select AnjaliCodes202/studymate-ai
+
+services:
+  - type: web
+    name: studymate-ai
+    runtime: docker
+    dockerfilePath: ./ai-service/Dockerfile.cloud
+    dockerContext: ./ai-service
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: GATEWAY_SERVICE_TOKEN
+        generateValue: true
+      - key: EMBEDDING_PROVIDER
+        value: api
+      - key: EMBEDDING_API_URL
+        value: https://api.jina.ai/v1/embeddings
+      - key: EMBEDDING_MODEL_NAME
+        value: jina-embeddings-v2-base-en
+      - key: EMBEDDING_API_KEY
+        sync: false
+      - key: ENABLE_RERANKING
+        value: "false"
+      - key: TRANSCRIPTION_PROVIDER
+        value: api
+      - key: USE_LIGHTWEIGHT_OFFICE_LOADER
+        value: "true"
+      - key: QWEN_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: QWEN_MODEL_NAME
+        value: llama-3.1-8b-instant
+      - key: QWEN_API_KEY
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: QDRANT_COLLECTION
+        value: studymate_knowledge_base_v2
+      - key: GATEWAY_BASE_URL
+        sync: false
+
+  - type: web
+    name: studymate-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node start-cloud.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: AI_SERVICE_TOKEN
+        fromService:
+          type: web
+          name: studymate-ai
+          envVarKey: GATEWAY_SERVICE_TOKEN
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: GATEWAY_PUBLIC_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        value: unused
+      - key: CLOUDINARY_API_KEY
+        value: unused
+      - key: CLOUDINARY_API_SECRET
+        value: unused

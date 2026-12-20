@@ -6,9 +6,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
-from langchain.retrievers.document_compressors import CrossEncoderReranker
 from langchain.retrievers.document_compressors.cross_encoder import BaseCrossEncoder
-from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 from pydantic import BaseModel, Field
 
 from app.config.llm_settings import llm_settings
@@ -18,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 # Thread-safe lazy singleton lock matching embeddings.py and vectorstore.py
 _reranker_lock = threading.Lock()
-_reranker_model: Optional[HuggingFaceCrossEncoder] = None
+_reranker_model: Optional[Any] = None
 
 
 class _BatchingCrossEncoderWrapper(BaseCrossEncoder, BaseModel):
@@ -96,12 +94,14 @@ def _log_rerank_metrics(
     )
 
 
-def _load_cross_encoder_model() -> HuggingFaceCrossEncoder:
+def _load_cross_encoder_model() -> Any:
     """
     Private helper to initialize the HuggingFace CrossEncoder model singleton.
     Sets default thread limits to prevent Windows virtual memory commit exhaustion.
     Returns ONLY the loaded model without request-specific state.
     """
+    from langchain_community.cross_encoders import HuggingFaceCrossEncoder
+
     # Prevent PyTorch OpenMP/MKL excessive thread allocations (Windows OS error 1455)
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     os.environ.setdefault("MKL_NUM_THREADS", "1")
@@ -172,6 +172,8 @@ class _FallbackCompressionRetriever(BaseRetriever):
         final_docs = []
 
         try:
+            from langchain.retrievers.document_compressors import CrossEncoderReranker
+
             shared_model = get_reranker()
 
             # Dynamic Batching: effective_batch_size = min(document_count, configured_batch_size)
@@ -243,7 +245,7 @@ def _wrap_with_fallback(
     )
 
 
-def get_reranker() -> HuggingFaceCrossEncoder:
+def get_reranker() -> Any:
     """
     Public accessor for the singleton HuggingFaceCrossEncoder model.
     Thread-safe lazy initialization matching embeddings.py and vectorstore.py.

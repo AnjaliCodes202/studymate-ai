@@ -49,8 +49,22 @@ class LLMSettings(BaseSettings):
     RETRIEVAL_FETCH_K: int = 20
     RETRIEVAL_LAMBDA_MULT: float = 0.5
 
+    # Embeddings & Transcription Providers ("local" for host/Docker ML stacks, "api" for lightweight cloud APIs)
+    EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER", "local")
+    EMBEDDING_API_URL: str = os.getenv("EMBEDDING_API_URL", "https://api.jina.ai/v1/embeddings")
+    EMBEDDING_API_KEY: Optional[str] = os.getenv("EMBEDDING_API_KEY", None)
+    EMBEDDING_MODEL_NAME: str = os.getenv("EMBEDDING_MODEL_NAME", "jina-embeddings-v2-base-en")
+    EMBEDDING_DIMENSIONS: Optional[int] = (
+        int(os.getenv("EMBEDDING_DIMENSIONS")) if os.getenv("EMBEDDING_DIMENSIONS") else None
+    )
+
+    TRANSCRIPTION_PROVIDER: str = os.getenv("TRANSCRIPTION_PROVIDER", "local")
+    WHISPER_API_KEY: Optional[str] = os.getenv("WHISPER_API_KEY", None)
+    WHISPER_BASE_URL: str = os.getenv("WHISPER_BASE_URL", "https://api.groq.com/openai/v1")
+    WHISPER_MODEL_NAME: str = os.getenv("WHISPER_MODEL_NAME", "whisper-large-v3-turbo")
+
     # Reranker Settings (Phase 4)
-    ENABLE_RERANKING: bool = True
+    ENABLE_RERANKING: bool = os.getenv("ENABLE_RERANKING", "true").lower() in ("1", "true", "yes")
     RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     RERANK_TOP_N: int = 5
     MAX_DOCUMENTS_TO_RERANK: int = 15

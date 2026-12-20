@@ -25,7 +25,7 @@ const DEFAULT_GATEWAY_URL = 'http://localhost:5000';
  * require restarting the gateway.
  */
 export const gatewayPublicUrl = () => {
-    let base = process.env.GATEWAY_PUBLIC_URL || DEFAULT_GATEWAY_URL;
+    let base = process.env.GATEWAY_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || DEFAULT_GATEWAY_URL;
     while (base.endsWith('/')) base = base.slice(0, -1);
     return base;
 };

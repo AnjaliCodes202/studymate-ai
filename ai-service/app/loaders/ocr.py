@@ -5,9 +5,13 @@ import re
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
-import cv2
+try:
+    import cv2
+    import numpy as np
+except ImportError:  # Lightweight cloud images omit OpenCV/RapidOCR
+    cv2 = None
+    np = None
 import fitz
-import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +32,10 @@ def _get_ocr_engine():
         if _ocr_engine is not None:
             return _ocr_engine
         if _ocr_init_failed:
+            return None
+        if cv2 is None or np is None:
+            logger.info("OpenCV/NumPy absent in this runtime; skipping local RapidOCR.")
+            _ocr_init_failed = True
             return None
 
         try:

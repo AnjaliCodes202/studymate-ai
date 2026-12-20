@@ -91,17 +91,75 @@ def _documents_from_docling(docling_document, document_format: str, file_url: st
     return documents
 
 
+def _documents_fallback(file_path: str, document_format: str, file_url: str):
+    """Lightweight pure-Python fallback when Docling is excluded in slim cloud images."""
+    documents = []
+    if document_format == "docx":
+        from docx import Document as DocxDocument
+
+        doc = DocxDocument(file_path)
+        parts = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
+        for table in doc.tables:
+            for row in table.rows:
+                cells = [c.text.strip() for c in row.cells if c.text and c.text.strip()]
+                if cells:
+                    parts.append(" | ".join(cells))
+        if parts:
+            documents.append(
+                Document(
+                    page_content="\n".join(parts),
+                    metadata={"source": file_url, "page": 0, "total_pages": 1},
+                )
+            )
+    elif document_format == "pptx":
+        from pptx import Presentation
+
+        prs = Presentation(file_path)
+        slide_texts = []
+        for idx, slide in enumerate(prs.slides, start=1):
+            parts = []
+            for shape in slide.shapes:
+                if getattr(shape, "has_text_frame", False) and shape.text_frame:
+                    txt = shape.text_frame.text.strip()
+                    if txt:
+                        parts.append(txt)
+            if parts:
+                slide_texts.append((idx, "\n".join(parts)))
+        total = len(slide_texts)
+        for idx, txt in slide_texts:
+            documents.append(
+                Document(
+                    page_content=txt,
+                    metadata={
+                        "source": file_url,
+                        "page": idx - 1,
+                        "total_pages": total,
+                        "slide_number": idx,
+                    },
+                )
+            )
+    return documents
+
+
 class OfficeLoader:
     """Extracts DOCX and PPTX into the same shape PdfLoader returns."""
 
     def process_url(self, file_url: str, document_format: str) -> dict:
         start_time = time.time()
-        logger.info(f"Starting Docling {document_format} extraction from URL: {file_url}")
+        logger.info(f"Starting {document_format} extraction from URL: {file_url}")
 
         tmp_path = download_to_temp(file_url, f".{document_format}")
         try:
-            result = _get_converter().convert(tmp_path)
-            documents = _documents_from_docling(result.document, document_format, file_url)
+            use_lightweight = os.getenv("USE_LIGHTWEIGHT_OFFICE_LOADER", "").lower() in ("1", "true", "yes")
+            if use_lightweight:
+                documents = _documents_fallback(tmp_path, document_format, file_url)
+            else:
+                try:
+                    result = _get_converter().convert(tmp_path)
+                    documents = _documents_from_docling(result.document, document_format, file_url)
+                except ImportError:
+                    logger.info("Docling not installed; using lightweight python-docx/python-pptx extractor.")
+                    documents = _documents_fallback(tmp_path, document_format, file_url)
         finally:
             os.remove(tmp_path)
 

@@ -14,8 +14,17 @@ import logger from '../../utils/logger.js';
 
 const DEFAULT_TIMEOUT_MS = 1800000; // 30 minutes, large documents take a long time to process.
 
+const resolveAiServiceUrl = () => {
+    if (process.env.AI_SERVICE_URL) return process.env.AI_SERVICE_URL;
+    if (process.env.AI_SERVICE_HOST) {
+        const host = process.env.AI_SERVICE_HOST.trim();
+        return host.startsWith('http') ? host : `https://${host}`;
+    }
+    return 'http://127.0.0.1:8000';
+};
+
 const aiClient = axios.create({
-    baseURL: process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000',
+    baseURL: resolveAiServiceUrl(),
     timeout: DEFAULT_TIMEOUT_MS
 });
 

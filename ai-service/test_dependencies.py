@@ -73,6 +73,7 @@ LOCK = os.path.join(HERE, "requirements-lock.txt")
 # skipped.
 DISTRIBUTION_OF = {
     "cv2": "opencv-python",
+    "docx": "python-docx",
     "dotenv": "python-dotenv",
     "faster_whisper": "faster-whisper",
     "langchain_community": "langchain-community",
@@ -81,6 +82,7 @@ DISTRIBUTION_OF = {
     "langchain_openai": "langchain-openai",
     "langchain_qdrant": "langchain-qdrant",
     "langchain_text_splitters": "langchain-text-splitters",
+    "pptx": "python-pptx",
     "pydantic_settings": "pydantic-settings",
     "qdrant_client": "qdrant-client",
     "sentence_transformers": "sentence-transformers",

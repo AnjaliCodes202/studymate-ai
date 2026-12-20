@@ -1,0 +1,28 @@
+# Lightweight cloud container for StudyMate AI service (fits Render 512 MB free tier).
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    EMBEDDING_PROVIDER=api \
+    ENABLE_RERANKING=false \
+    TRANSCRIPTION_PROVIDER=api \
+    USE_LIGHTWEIGHT_OFFICE_LOADER=true
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y ffmpeg curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-cloud.txt ./
+RUN pip install --no-cache-dir -r requirements-cloud.txt
+
+COPY app ./app
+
+RUN useradd --create-home --uid 1000 aiservice \
+    && chown -R aiservice:aiservice /app
+USER aiservice
+
+EXPOSE 8000
+
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

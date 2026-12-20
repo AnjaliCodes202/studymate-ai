@@ -7,8 +7,8 @@ import os
 import logging
 
 import uuid
+from app.config.llm_settings import llm_settings
 from app.langchain.ingestion import ingest_transcript, IngestionSession
-
 from app.services.gateway_media import download_video_to_temp
 
 logger = logging.getLogger(__name__)
@@ -144,6 +144,44 @@ def vectorize_transcript(
         return {"status": "failed", "chunks": 0, "error": str(error)}
 
 
+def _transcribe_via_api(video_path: str, tmpdirname: str) -> list:
+    """Uses Groq / OpenAI-compatible Whisper API when local faster-whisper is omitted."""
+    from openai import OpenAI
+
+    executable = ffmpeg_path()
+    if executable is None:
+        logger.error(FFMPEG_MISSING_MESSAGE)
+        raise RuntimeError(FFMPEG_MISSING_MESSAGE)
+
+    mp3_path = os.path.join(tmpdirname, "audio.mp3")
+    subprocess.run(
+        [executable, "-y", "-i", video_path, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", mp3_path],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+
+    api_key = llm_settings.WHISPER_API_KEY or llm_settings.QWEN_API_KEY
+    client = OpenAI(api_key=api_key, base_url=llm_settings.WHISPER_BASE_URL)
+    with open(mp3_path, "rb") as audio_file:
+        resp = client.audio.transcriptions.create(
+            model=llm_settings.WHISPER_MODEL_NAME,
+            file=audio_file,
+            response_format="verbose_json",
+        )
+
+    raw_segments = getattr(resp, "segments", None) or []
+    transcript = []
+    for seg in raw_segments:
+        text = (seg.get("text") if isinstance(seg, dict) else getattr(seg, "text", "") or "").strip()
+        if not text:
+            continue
+        start = float(seg.get("start") if isinstance(seg, dict) else getattr(seg, "start", 0.0) or 0.0)
+        end = float(seg.get("end") if isinstance(seg, dict) else getattr(seg, "end", start) or start)
+        transcript.append({"start": start, "end": end, "text": text})
+    return transcript
+
+
 async def process_video_and_store(
     video_id: str,
     video_url: str,
@@ -177,25 +215,37 @@ async def process_video_and_store(
     logger.info(f"Processing video {video_id}")
     with tempfile.TemporaryDirectory() as tmpdirname:
         video_path = download_video_to_temp(video_url, tmpdirname)
-        audio_path = os.path.join(tmpdirname, "audio.wav")
-        extract_audio(video_path, audio_path)
-        
-        model = get_whisper_model()
-        logger.info(f"Transcribing audio {audio_path}")
-        
-        start_time = time.time()
-        segments, info = model.transcribe(audio_path, beam_size=5)
-        
-        transcript = []
-        for segment in segments:
-            transcript.append({
-                "start": segment.start,
-                "end": segment.end,
-                "text": segment.text.strip()
-            })
-            
-        transcribe_time = time.time() - start_time
-        logger.info(f"Transcription completed in {transcribe_time:.2f}s")
+        provider = (llm_settings.TRANSCRIPTION_PROVIDER or "local").strip().lower()
+        use_api = provider in ("api", "groq", "openai")
+
+        if not use_api:
+            try:
+                audio_path = os.path.join(tmpdirname, "audio.wav")
+                extract_audio(video_path, audio_path)
+                model = get_whisper_model()
+                logger.info(f"Transcribing audio {audio_path}")
+
+                start_time = time.time()
+                segments, info = model.transcribe(audio_path, beam_size=5)
+
+                transcript = []
+                for segment in segments:
+                    transcript.append({
+                        "start": segment.start,
+                        "end": segment.end,
+                        "text": segment.text.strip()
+                    })
+
+                transcribe_time = time.time() - start_time
+                logger.info(f"Transcription completed in {transcribe_time:.2f}s")
+            except ImportError:
+                logger.info("faster-whisper not installed; falling back to Whisper API.")
+                use_api = True
+
+        if use_api:
+            start_time = time.time()
+            transcript = _transcribe_via_api(video_path, tmpdirname)
+            logger.info(f"API transcription completed in {time.time() - start_time:.2f}s")
             
         if not transcript:
             logger.warning("No transcript generated.")
