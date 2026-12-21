@@ -17,11 +17,10 @@ export const loginSchema = z.object({
 
 export const googleAuthSchema = z.object({
     body: z.object({
-        idToken: z.string().optional(),
-        email: z.string().email().optional(),
-        name: z.string().optional(),
-    }).refine((data) => data.idToken || data.email, {
-        message: 'Either idToken or email is required'
+        idToken: z.string().min(1).optional(),
+        accessToken: z.string().min(1).optional(),
+    }).refine((data) => data.idToken || data.accessToken, {
+        message: 'Google idToken or accessToken is required'
     })
 });
 

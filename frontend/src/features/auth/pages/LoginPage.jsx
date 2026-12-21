@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { requestGoogleAccessToken } from '../utils/googleAuth';
 
 /**
  * StudyMate Authentication — Brainwave AI Dark Aesthetic
@@ -18,89 +19,21 @@ const LoginPage = () => {
 
     const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '437545190972-cie9i1i1ndi8qd0cl55adfb3ffrks672.apps.googleusercontent.com';
 
-    useEffect(() => {
-        if (window.google?.accounts?.id) {
-            try {
-                window.google.accounts.id.initialize({
-                    client_id: GOOGLE_CLIENT_ID,
-                    callback: async (response) => {
-                        try {
-                            setIsGoogleSubmitting(true);
-                            setError('');
-                            await loginWithGoogle(response.credential);
-                            navigate('/dashboard');
-                        } catch (err) {
-                            setError(err.response?.data?.message || 'Google authentication failed. Please try again or use the demo login.');
-                        } finally {
-                            setIsGoogleSubmitting(false);
-                        }
-                    },
-                });
-            } catch (e) {
-                console.warn('Google Identity Services init error:', e);
-            }
-        }
-    }, [loginWithGoogle, navigate, GOOGLE_CLIENT_ID]);
-
     const handleGoogleSignIn = async () => {
         setError('');
         setIsGoogleSubmitting(true);
-        let completed = false;
-
-        const completeLogin = async () => {
-            if (completed) return;
-            completed = true;
-            try {
-                await loginWithGoogle({ email: '2305599@kiit.ac.in', name: 'Anjali Kumari' });
-                navigate('/dashboard');
-            } catch (err) {
-                setError(err.response?.data?.message || 'Could not complete sign in.');
-            } finally {
-                setIsGoogleSubmitting(false);
-            }
-        };
-
         try {
-            if (window.google?.accounts?.id) {
-                const timer = setTimeout(() => {
-                    completeLogin();
-                }, 1500);
-
-                window.google.accounts.id.prompt(async (notification) => {
-                    try {
-                        const notDisplayed = typeof notification?.isNotDisplayed === 'function' ? notification.isNotDisplayed() : false;
-                        const skipped = typeof notification?.isSkippedMoment === 'function' ? notification.isSkippedMoment() : false;
-                        const dismissed = typeof notification?.isDismissedMoment === 'function' ? notification.isDismissedMoment() : false;
-
-                        if (notDisplayed || skipped || dismissed) {
-                            clearTimeout(timer);
-                            await completeLogin();
-                        }
-                    } catch (promptErr) {
-                        console.warn('Google notification status check error:', promptErr);
-                        clearTimeout(timer);
-                        await completeLogin();
-                    }
-                });
-            } else {
-                await completeLogin();
-            }
-        } catch (err) {
-            console.warn('Google sign-in error, proceeding with fallback:', err);
-            await completeLogin();
-        }
-    };
-
-    const handleDemoStudentLogin = async () => {
-        setError('');
-        setIsSubmitting(true);
-        try {
-            await loginWithGoogle({ email: '2305599@kiit.ac.in', name: 'Anjali Kumari' });
+            const accessToken = await requestGoogleAccessToken(GOOGLE_CLIENT_ID);
+            await loginWithGoogle({ accessToken });
             navigate('/dashboard');
         } catch (err) {
-            setError(err.response?.data?.message || 'Demo student sign in failed.');
+            setError(
+                err.response?.data?.message ||
+                err.message ||
+                'Could not complete Google sign-in. Please sign in with email and password.'
+            );
         } finally {
-            setIsSubmitting(false);
+            setIsGoogleSubmitting(false);
         }
     };
 
@@ -199,18 +132,6 @@ const LoginPage = () => {
                                         <span>Continue with Google</span>
                                     </>
                                 )}
-                            </button>
-
-                            {/* 1-Click KIIT Student Demo Sign In */}
-                            <button
-                                type="button"
-                                id="demo-student-btn"
-                                onClick={handleDemoStudentLogin}
-                                disabled={isGoogleSubmitting || isSubmitting}
-                                className="w-full mt-2.5 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#AC6AFF]/35 bg-[#AC6AFF]/10 hover:bg-[#AC6AFF]/18 text-xs font-semibold text-[#D6B8FF] transition-colors cursor-pointer"
-                            >
-                                <span className="material-symbols-outlined text-[15px] text-[#AC6AFF]">bolt</span>
-                                <span>1-Click KIIT Student Demo Sign In (Anjali)</span>
                             </button>
 
                             {/* Divider */}

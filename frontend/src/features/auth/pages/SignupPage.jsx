@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { requestGoogleAccessToken } from '../utils/googleAuth';
 
 /**
  * StudyMate Signup — Brainwave AI Dark Aesthetic
@@ -19,76 +20,21 @@ const SignupPage = () => {
 
     const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '437545190972-cie9i1i1ndi8qd0cl55adfb3ffrks672.apps.googleusercontent.com';
 
-    useEffect(() => {
-        if (window.google?.accounts?.id) {
-            try {
-                window.google.accounts.id.initialize({
-                    client_id: GOOGLE_CLIENT_ID,
-                    callback: async (response) => {
-                        try {
-                            setIsGoogleSubmitting(true);
-                            setError('');
-                            await loginWithGoogle(response.credential);
-                            navigate('/dashboard');
-                        } catch (err) {
-                            setError(err.response?.data?.message || 'Google signup failed. Please try again or use the demo login.');
-                        } finally {
-                            setIsGoogleSubmitting(false);
-                        }
-                    },
-                });
-            } catch (e) {
-                console.warn('Google Identity Services init error:', e);
-            }
-        }
-    }, [loginWithGoogle, navigate, GOOGLE_CLIENT_ID]);
-
     const handleGoogleSignUp = async () => {
         setError('');
         setIsGoogleSubmitting(true);
-        let completed = false;
-
-        const completeLogin = async () => {
-            if (completed) return;
-            completed = true;
-            try {
-                await loginWithGoogle({ email: '2305599@kiit.ac.in', name: 'Anjali Kumari' });
-                navigate('/dashboard');
-            } catch (err) {
-                setError(err.response?.data?.message || 'Could not complete Google sign-up.');
-            } finally {
-                setIsGoogleSubmitting(false);
-            }
-        };
-
         try {
-            if (window.google?.accounts?.id) {
-                const timer = setTimeout(() => {
-                    completeLogin();
-                }, 1500);
-
-                window.google.accounts.id.prompt(async (notification) => {
-                    try {
-                        const notDisplayed = typeof notification?.isNotDisplayed === 'function' ? notification.isNotDisplayed() : false;
-                        const skipped = typeof notification?.isSkippedMoment === 'function' ? notification.isSkippedMoment() : false;
-                        const dismissed = typeof notification?.isDismissedMoment === 'function' ? notification.isDismissedMoment() : false;
-
-                        if (notDisplayed || skipped || dismissed) {
-                            clearTimeout(timer);
-                            await completeLogin();
-                        }
-                    } catch (promptErr) {
-                        console.warn('Google notification status check error:', promptErr);
-                        clearTimeout(timer);
-                        await completeLogin();
-                    }
-                });
-            } else {
-                await completeLogin();
-            }
+            const accessToken = await requestGoogleAccessToken(GOOGLE_CLIENT_ID);
+            await loginWithGoogle({ accessToken });
+            navigate('/welcome');
         } catch (err) {
-            console.warn('Google sign-up error, proceeding with fallback:', err);
-            await completeLogin();
+            setError(
+                err.response?.data?.message ||
+                err.message ||
+                'Could not complete Google sign-up. Please use the email form below.'
+            );
+        } finally {
+            setIsGoogleSubmitting(false);
         }
     };
 

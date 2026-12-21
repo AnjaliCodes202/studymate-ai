@@ -127,46 +127,45 @@ export const logoutUser = async (userId, refreshToken) => {
     }
 };
 
-export const googleAuthUser = async ({ idToken, email, name }) => {
-    let verifiedEmail = email;
-    let verifiedName = name;
+export const googleAuthUser = async ({ idToken, accessToken }) => {
+    let verifiedEmail = null;
+    let verifiedName = null;
     let avatar = null;
 
-    if (idToken) {
-        const { OAuth2Client } = await import('google-auth-library');
-        const clientId = process.env.GOOGLE_CLIENT_ID;
-        
-        let verified = false;
-        if (clientId) {
-            try {
-                const client = new OAuth2Client(clientId);
-                const ticket = await client.verifyIdToken({
-                    idToken,
-                    audience: clientId,
-                });
-                const payload = ticket.getPayload();
-                if (payload && payload.email) {
-                    verifiedEmail = payload.email;
-                    verifiedName = payload.name || verifiedName;
-                    avatar = payload.picture || null;
-                    verified = true;
-                }
-            } catch (err) {
-                // If audience verification failed, try safely decoding
-            }
+    if (accessToken) {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (!res.ok) {
+            throw new AppError('Could not verify Google account token.', 401);
         }
-
-        if (!verified) {
-            try {
-                const decoded = jwt.decode(idToken);
-                if (decoded && decoded.email) {
-                    verifiedEmail = decoded.email;
-                    verifiedName = decoded.name || verifiedName;
-                    avatar = decoded.picture || null;
-                }
-            } catch {
-                // Ignore decode failure
+        const payload = await res.json();
+        if (!payload?.email || payload.email_verified === false) {
+            throw new AppError('Google account email is not verified.', 401);
+        }
+        verifiedEmail = payload.email;
+        verifiedName = payload.name || null;
+        avatar = payload.picture || null;
+    } else if (idToken) {
+        const clientId = process.env.GOOGLE_CLIENT_ID;
+        if (!clientId) {
+            throw new AppError('Google ID-token verification is not configured on the server.', 500);
+        }
+        const { OAuth2Client } = await import('google-auth-library');
+        try {
+            const client = new OAuth2Client(clientId);
+            const ticket = await client.verifyIdToken({
+                idToken,
+                audience: clientId,
+            });
+            const payload = ticket.getPayload();
+            if (payload && payload.email && payload.email_verified !== false) {
+                verifiedEmail = payload.email;
+                verifiedName = payload.name || null;
+                avatar = payload.picture || null;
             }
+        } catch {
+            throw new AppError('Invalid Google identity token.', 401);
         }
     }
 
