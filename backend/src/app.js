@@ -14,24 +14,31 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(helmet());
+app.use(helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }));
 const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:8080',
     'http://127.0.0.1:5173',
     'http://127.0.0.1:8080',
-    ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map(s => s.trim()) : [])
+    ...(process.env.FRONTEND_URL
+        ? process.env.FRONTEND_URL.split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean)
+        : [])
 ];
 
-app.use(cors({
+const corsOptions = {
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        const cleanOrigin = origin ? origin.replace(/\/+$/, '') : origin;
+        if (!cleanOrigin || allowedOrigins.includes(cleanOrigin)) {
             callback(null, true);
         } else {
             callback(null, false);
         }
     },
     credentials: true
-}));
+};
+
+app.options('*', cors(corsOptions));
+app.use(cors(corsOptions));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
