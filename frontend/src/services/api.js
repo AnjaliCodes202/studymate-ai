@@ -27,13 +27,25 @@ const processQueue = (error) => {
     failedQueue = [];
 };
 
+const PUBLIC_PATHS = ['/', '/login', '/signup', '/welcome'];
+const isPublicPath = () => {
+    const normalized = window.location.pathname.replace(/\/+$/, '') || '/';
+    return PUBLIC_PATHS.includes(normalized);
+};
+
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
+        const reqUrl = originalRequest?.url || '';
+        const isAuthCredentialRequest =
+            reqUrl.includes('/auth/refresh') ||
+            reqUrl.includes('/auth/login') ||
+            reqUrl.includes('/auth/signup') ||
+            reqUrl.includes('/auth/google');
         
-        // Intercept 401s except for refresh and login endpoints to prevent loops
-        if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url.includes('/auth/refresh') && !originalRequest.url.includes('/auth/login')) {
+        // Intercept 401s except for auth credential/refresh endpoints to prevent loops
+        if (error.response?.status === 401 && !originalRequest?._retry && !isAuthCredentialRequest) {
             if (isRefreshing) {
                 return new Promise((resolve, reject) => {
                     failedQueue.push({ resolve, reject });
@@ -56,7 +68,7 @@ api.interceptors.response.use(
             } catch (err) {
                 isRefreshing = false;
                 processQueue(err);
-                if (window.location.pathname !== '/login') {
+                if (!isPublicPath()) {
                     window.location.href = '/login';
                 }
                 return Promise.reject(err);
