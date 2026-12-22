@@ -109,20 +109,24 @@ const AssignmentWorkspace = () => {
 
     // Automatically parse the opened assignment's PDF & extract images on demand if not yet checked.
     useEffect(() => {
-        if (!selectedAssignment?._id) return;
+        const targetId = selectedAssignment?._id;
+        if (!targetId) return;
         const alreadyHasContent =
             selectedAssignment.status === 'parsed' &&
             (Boolean(selectedAssignment.extractedText) || selectedAssignment.questions?.length > 0) &&
             Boolean(selectedAssignment.extractionMetadata?.imagesChecked) &&
             selectedAssignment.extractionMetadata?.parserVersion === '1.5';
-        if (alreadyHasContent || !selectedAssignment.fileUrl) return;
-        if (requestedExtractIdsRef.current.has(selectedAssignment._id)) return;
+        if (alreadyHasContent || !selectedAssignment.fileUrl) {
+            setExtractingId((cur) => (cur === targetId ? null : cur));
+            return;
+        }
+        if (requestedExtractIdsRef.current.has(targetId)) return;
 
-        requestedExtractIdsRef.current.add(selectedAssignment._id);
+        requestedExtractIdsRef.current.add(targetId);
         let active = true;
-        setExtractingId(selectedAssignment._id);
+        setExtractingId(targetId);
 
-        getAssignment(selectedAssignment._id)
+        getAssignment(targetId)
             .then((res) => {
                 if (!active || !res?.success || !res?.data) return;
                 mutateAssignments(
@@ -139,7 +143,7 @@ const AssignmentWorkspace = () => {
                 console.error('Failed to extract assignment PDF details:', err);
             })
             .finally(() => {
-                if (active) setExtractingId(null);
+                setExtractingId((cur) => (cur === targetId ? null : cur));
             });
 
         return () => {
