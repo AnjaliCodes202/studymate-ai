@@ -85,12 +85,16 @@ async def chat_stream(request: ChatRequest):
                             for d in qdrant_docs:
                                 if hasattr(d, "page_content"):
                                     extra_sources.append({"text": d.page_content, "metadata": getattr(d, "metadata", {})})
+                            formatted_docs = format_context(qdrant_docs, max_docs=3, max_tokens=1200)
                             combined_context = (
-                                f"{combined_context}\n\n[Indexed Lecture Chunks]\n{format_context(qdrant_docs)}"
+                                f"{combined_context}\n\n[Indexed Lecture Chunks]\n{formatted_docs}"
                             )
                 except Exception as retrieval_err:
                     logger.debug(f"Supplemental Qdrant retrieval skipped: {retrieval_err}")
 
+                char_budget = max(4000, int(llm_settings.MAX_CONTEXT_TOKENS) * 4)
+                if len(combined_context) > char_budget:
+                    combined_context = combined_context[:char_budget]
                 chain_input["context"] = combined_context
 
             emitted_sources = False

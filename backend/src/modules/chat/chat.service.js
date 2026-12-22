@@ -520,12 +520,20 @@ export const handleChatStream = async (referenceId, userId, messageContent, res,
         return;
     }
 
+    const boundedChatHistory = (assignment
+        ? previousMessages.slice(-2)
+        : previousMessages.slice(-6)
+    ).map((m) => ({
+        role: m.role,
+        content: String(m.content || '').slice(0, 500)
+    }));
+
     const aiPayload = {
         query: queryForAI,
         filters,
         sessionId: conversation._id.toString(),
         stream: true,
-        history: previousMessages,
+        history: boundedChatHistory,
         ...(teacherMaterialContext ? { context: teacherMaterialContext } : {})
     };
 

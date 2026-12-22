@@ -59,8 +59,13 @@ export const streamChat = async (lectureId, message, callbacks, extraPayload = {
                             continue;
                         }
 
+                        let dataObj = null;
                         try {
-                            const dataObj = JSON.parse(dataStr);
+                            dataObj = JSON.parse(dataStr);
+                        } catch {
+                            // Ignore partial JSON frames across chunk boundaries
+                        }
+                        if (dataObj) {
                             if (dataObj.type === 'token') {
                                 assistantContent += dataObj.content || '';
                                 onChunk({ content: assistantContent, citations });
@@ -68,10 +73,8 @@ export const streamChat = async (lectureId, message, callbacks, extraPayload = {
                                 citations = dataObj.sources || [];
                                 onChunk({ content: assistantContent, citations });
                             } else if (dataObj.type === 'error') {
-                                throw new Error(dataObj.content);
+                                throw new Error(dataObj.content || 'AI Service error');
                             }
-                        } catch {
-                            // JSON parse errors on partial streams can happen, safe to ignore
                         }
                     }
                 }
@@ -81,14 +84,21 @@ export const streamChat = async (lectureId, message, callbacks, extraPayload = {
         if (sseBuffer.trim().startsWith('data: ')) {
             const dataStr = sseBuffer.trim().slice(6).trim();
             if (dataStr !== '[DONE]') {
+                let dataObj = null;
                 try {
-                    const dataObj = JSON.parse(dataStr);
+                    dataObj = JSON.parse(dataStr);
+                } catch {
+                    // Ignore incomplete trailing SSE frame
+                }
+                if (dataObj) {
                     if (dataObj.type === 'token') {
                         assistantContent += dataObj.content || '';
                     } else if (dataObj.type === 'sources') {
                         citations = dataObj.sources || [];
+                    } else if (dataObj.type === 'error') {
+                        throw new Error(dataObj.content || 'AI Service error');
                     }
-                } catch {}
+                }
             }
         }
         

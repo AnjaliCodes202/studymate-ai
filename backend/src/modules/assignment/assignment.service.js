@@ -247,6 +247,9 @@ const OCR_WORD_FIXES = [
     [/node=1\s*as/gi, 'node = 1 as'],
     [/=\s*weight/gi, '= weight'],
     [/learning rate\s+n\s*=/gi, 'learning rate η ='],
+    [/(\(\s*y\s*[—–-]\s*t\s*\))\?/gi, '$1^2'],
+    [/[Jl\/]\(\s*[-:]\s*\)\s*=/g, 'J = '],
+    [/(\d)\s*[—–]\s*(\d)/g, '$1 - $2'],
     [/\bJ\(\)\s*=/g, 'J = '],
     [/gradient component\s*(?:-\s*for|t\s*for|tfor)\s*the/gi, 'gradient component ∂J/∂w1 for the'],
     [/is the loss\s*(?:aw,|dw,)?\s*\n?\s*function/gi, 'is the loss function'],
@@ -278,7 +281,16 @@ export const formatExtractedQuestionText = (rawText = '', { hasImages = false } 
 
     if (hasImages) {
         const lines = text.split('\n');
-        const qIdx = lines.findIndex((l) => l.includes('?'));
+        // Match the actual final question sentence (`?` at end of line or before options),
+        // not OCR misreads like `0.5(y - t)? where t is...`.
+        let qIdx = -1;
+        for (let i = lines.length - 1; i >= 0; i -= 1) {
+            const t = lines[i].trim();
+            if (/\?(?:\s*Choose the closest answer\.?)?$/i.test(t)) {
+                qIdx = i;
+                break;
+            }
+        }
         if (qIdx !== -1) {
             const kept = lines.slice(0, qIdx + 1);
             let inNoteBlock = false;
@@ -286,8 +298,11 @@ export const formatExtractedQuestionText = (rawText = '', { hasImages = false } 
                 const trimmed = lines[i].trim();
                 if (!trimmed) continue;
                 if (/^Note:/i.test(trimmed)) inNoteBlock = true;
-                const isDiagramDebris = /\|/.test(trimmed) || /^(?:XW|W|W=b|Wo=b|bias|\d+|x\d+)$/i.test(trimmed);
-                const isOptionOrSentence = /^[a-d]\.\s*/i.test(trimmed) || trimmed.length > 26;
+                const isWeightMatrix = /\bW\s*[\^¹²12*]?\s*=|-\d+\.\d+/i.test(trimmed);
+                const isDiagramDebris = !isWeightMatrix && (
+                    /\|/.test(trimmed) || /^(?:XW|W|W=b|Wo=b|bias|\d+|x\d+)$/i.test(trimmed)
+                );
+                const isOptionOrSentence = /^[a-d]\.\s*/i.test(trimmed) || isWeightMatrix || trimmed.length > 26;
                 if (inNoteBlock || (!isDiagramDebris && isOptionOrSentence)) {
                     kept.push(trimmed);
                 }
@@ -460,7 +475,7 @@ export const ensureAssignmentExtracted = async (assignment, userId = null) => {
     const alreadyParsed = assignment.status === 'parsed'
         && Boolean(assignment.extractedText && assignment.extractedText.trim())
         && Boolean(assignment.extractionMetadata?.imagesChecked)
-        && assignment.extractionMetadata?.parserVersion === '1.4'
+        && assignment.extractionMetadata?.parserVersion === '1.5'
         && !hasMissingLocalImages;
     if (alreadyParsed) {
         return assignment;
@@ -575,7 +590,7 @@ export const ensureAssignmentExtracted = async (assignment, userId = null) => {
             }
         }
         assignment.extractionMetadata = {
-            parserVersion: '1.4',
+            parserVersion: '1.5',
             extractionMethod: 'pymupdf-ocr-images',
             extractedAt: new Date(),
             imagesChecked: true
