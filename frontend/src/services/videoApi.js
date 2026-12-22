@@ -28,3 +28,8 @@ export const getVideoStatus = async (id) => {
     const response = await api.get(`/videos/${id}/status`);
     return response.data.data;
 };
+
+export const updateVideoTranscript = async (id, transcript) => {
+    const response = await api.put(`/videos/${id}/transcript`, { transcript });
+    return response.data.data;
+};

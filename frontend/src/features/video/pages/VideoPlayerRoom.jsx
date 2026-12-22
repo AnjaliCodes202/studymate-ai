@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import VideoPlayer from '../components/VideoPlayer';
 import TranscriptViewer from '../components/TranscriptViewer';
 import VideoChatSidebar from '../components/VideoChatSidebar';
-import { getVideo } from '../../../services/videoApi.js';
+import { getVideo, updateVideoTranscript } from '../../../services/videoApi.js';
 
 const VideoPlayerRoom = () => {
     const { id } = useParams();
@@ -27,6 +27,11 @@ const VideoPlayerRoom = () => {
         if (playerRef.current) {
             playerRef.current.seekTo(time);
         }
+    };
+
+    const handleSaveTranscript = async (segments) => {
+        const updated = await updateVideoTranscript(id, segments);
+        setVideoData(updated);
     };
 
     if (!videoData) return (
@@ -77,7 +82,8 @@ const VideoPlayerRoom = () => {
                     <TranscriptViewer 
                         transcript={videoData.transcript} 
                         currentTime={currentTime} 
-                        onSeek={handleSeek} 
+                        onSeek={handleSeek}
+                        onSaveTranscript={handleSaveTranscript}
                     />
                 </div>
                 
