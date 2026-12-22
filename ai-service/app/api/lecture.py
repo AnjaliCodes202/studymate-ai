@@ -33,6 +33,7 @@ async def extract_lecture_text(request: ExtractTextRequest):
             "extractedImages": result.get("extracted_images", []),
         }
     except Exception as e:
+        logger.error(f"extract-text failed for {request.fileUrl}: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
 class ProcessLectureRequest(BaseModel):

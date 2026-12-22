@@ -425,8 +425,13 @@ const restoreAssignmentDriveFile = async (assignment, lecture, userId) => {
             download.extension || '.pdf'
         );
         assignment.localFileUrl = stored.url;
-        if (lecture?._id) {
-            await Lecture.findByIdAndUpdate(lecture._id, {
+        assignment.cloudinaryPublicId = stored.filename;
+        await assignment.save();
+
+        const targetLectureId = lecture?._id
+            || (await Lecture.findOne({ subjectId: assignment.subjectId, googleDriveFileId: driveFileId }).select('_id'))?._id;
+        if (targetLectureId) {
+            await Lecture.findByIdAndUpdate(targetLectureId, {
                 fileUrl: stored.url,
                 cloudinaryPublicId: stored.filename,
             });
@@ -492,7 +497,13 @@ export const ensureAssignmentExtracted = async (assignment, userId = null) => {
                 : [];
         } catch (textErr) {
             logger.error(
-                { assignmentId: key, errMessage: textErr.message },
+                {
+                    assignmentId: key,
+                    fileUrl,
+                    aiStatus: textErr.response?.status,
+                    aiDetail: textErr.response?.data?.detail,
+                    errMessage: textErr.message,
+                },
                 'Assignment PDF text extraction failed'
             );
             return assignment;
