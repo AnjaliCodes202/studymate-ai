@@ -339,7 +339,7 @@ export const handleChatStream = async (referenceId, userId, messageContent, res,
     let fallbackVideoCitations = [];
     if (assignment) {
         assignmentService = await import('../assignment/assignment.service.js');
-        assignment = await assignmentService.ensureAssignmentExtracted(assignment);
+        assignment = await assignmentService.ensureAssignmentExtracted(assignment, userId);
 
         filters.subjectId = assignment.subjectId.toString();
 

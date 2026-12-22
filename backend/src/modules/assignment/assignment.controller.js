@@ -67,7 +67,7 @@ export const getAssignment = catchAsync(async (req, res, next) => {
         return next(new AppError('Not authorized to access this assignment', 403));
     }
 
-    await assignmentService.ensureAssignmentExtracted(assignment);
+    await assignmentService.ensureAssignmentExtracted(assignment, req.user._id);
 
     res.status(200).json({
         success: true,

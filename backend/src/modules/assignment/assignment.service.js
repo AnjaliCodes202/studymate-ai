@@ -8,6 +8,7 @@ import * as lectureService from '../lecture/lecture.service.js';
 import { Subject } from '../subject/subject.model.js';
 import { Semester } from '../semester/semester.model.js';
 import { extensionForMimeType } from '../../middlewares/upload.middleware.js';
+import { resolveSubjectOwner } from '../../utils/ownership.js';
 
 // BE-1: this file was 0 bytes and storage, persistence and queueing all lived in
 // the controller.
@@ -398,17 +399,64 @@ export const parseQuestionsFromText = (rawText, savedImages = []) => {
 };
 
 /**
+ * Restores a Classroom Google Drive PDF onto local `/uploads/` when Render's
+ * ephemeral disk has been wiped across a redeploy or restart.
+ */
+const restoreAssignmentDriveFile = async (assignment, lecture, userId) => {
+    const driveFileId = extractGoogleDriveFileId(assignment?.fileUrl) || lecture?.googleDriveFileId;
+    if (!driveFileId) return null;
+
+    const ownerId = userId || (await resolveSubjectOwner(assignment.subjectId));
+    if (!ownerId) return null;
+
+    try {
+        const [{ getAccessToken }, { createGoogleApis, downloadDriveFile }] = await Promise.all([
+            import('../classroom/classroom.service.js'),
+            import('../../services/google/classroom.client.js'),
+        ]);
+        const accessToken = await getAccessToken(ownerId);
+        const apis = createGoogleApis(accessToken);
+        const download = await downloadDriveFile(apis, driveFileId);
+        if (!download?.buffer) return null;
+
+        const stored = await lectureService.storeUploadedFile(
+            download.buffer,
+            'assignments',
+            download.extension || '.pdf'
+        );
+        assignment.localFileUrl = stored.url;
+        if (lecture?._id) {
+            await Lecture.findByIdAndUpdate(lecture._id, {
+                fileUrl: stored.url,
+                cloudinaryPublicId: stored.filename,
+            });
+        }
+        return stored.url;
+    } catch (err) {
+        logger.warn(
+            { assignmentId: assignment?._id, driveFileId, errMessage: err.message },
+            'Could not restore assignment file from Google Drive'
+        );
+        return null;
+    }
+};
+
+/**
  * Extracts assignment text (with offline image OCR when needed), saves embedded
  * PDF images to local uploads under SEC-2 ownership, and parses question blocks
  * on demand without stalling real-time chat behind a slow LLM pass.
  */
-export const ensureAssignmentExtracted = async (assignment) => {
+export const ensureAssignmentExtracted = async (assignment, userId = null) => {
     if (!assignment?._id) return assignment;
+
+    const hasMissingLocalImages = Array.isArray(assignment.extractedImages)
+        && assignment.extractedImages.some((img) => img?.filename && !lectureService.storedFileExists(img.filename));
 
     const alreadyParsed = assignment.status === 'parsed'
         && Boolean(assignment.extractedText && assignment.extractedText.trim())
         && Boolean(assignment.extractionMetadata?.imagesChecked)
-        && assignment.extractionMetadata?.parserVersion === '1.3';
+        && assignment.extractionMetadata?.parserVersion === '1.3'
+        && !hasMissingLocalImages;
     if (alreadyParsed) {
         return assignment;
     }
@@ -419,7 +467,13 @@ export const ensureAssignmentExtracted = async (assignment) => {
     }
 
     const task = (async () => {
-        const { fileUrl, lecture } = await resolveAssignmentSource(assignment);
+        let { fileUrl, lecture } = await resolveAssignmentSource(assignment);
+        if (!fileUrl || (isLocalUploadUrl(fileUrl) && !lectureService.storedFileExists(fileUrl))) {
+            const restoredUrl = await restoreAssignmentDriveFile(assignment, lecture, userId);
+            if (restoredUrl) {
+                fileUrl = restoredUrl;
+            }
+        }
         if (!fileUrl) return assignment;
 
         let rawText = '';

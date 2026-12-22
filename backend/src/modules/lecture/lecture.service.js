@@ -81,6 +81,19 @@ export const deleteStoredFile = (filename) => {
     return true;
 };
 
+/**
+ * Checks whether a stored upload filename (or `/uploads/<filename>` URL) exists on local disk.
+ */
+export const storedFileExists = (filenameOrUrl) => {
+    if (!filenameOrUrl || typeof filenameOrUrl !== 'string') return false;
+    const rawName = filenameOrUrl.includes('/uploads/')
+        ? filenameOrUrl.split('/uploads/').pop().split('?')[0]
+        : filenameOrUrl;
+    const safe = path.basename(rawName);
+    if (!safe || safe !== rawName) return false;
+    return fs.existsSync(path.join(UPLOAD_DIR, safe));
+};
+
 export const createLectureRecord = async (data) => {
     try {
         const lecture = await Lecture.create(data);
