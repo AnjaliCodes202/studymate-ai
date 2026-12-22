@@ -211,63 +211,84 @@ def _format_layout_from_boxes(boxes, txts) -> str:
     return "\n".join(lines)
 
 
-def _ocr_png_bytes_tesseract(png_bytes: bytes) -> str:
-    """Runs lightweight Tesseract TSV OCR on PNG bytes using PyMuPDF upscaling."""
-    scaled_png = png_bytes
-    doc = None
+def _prepare_padded_rgb_png(png_bytes: bytes, max_dim_cap: float = 1400.0, pad: int = 24) -> bytes:
+    """Composites any RGBA/transparent PNG onto pure white with padding for crisp OCR."""
+    src = None
+    canvas = None
     try:
-        doc = fitz.open(stream=png_bytes, filetype="png")
-        if len(doc) > 0:
-            page = doc[0]
-            w, h = float(page.rect.width), float(page.rect.height)
-            scale = min(2.5, 2200.0 / max(1.0, w, h))
-            if scale > 1.05:
-                scaled_png = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False).tobytes("png")
+        src = fitz.open(stream=png_bytes, filetype="png")
+        if len(src) == 0:
+            return png_bytes
+        src_page = src[0]
+        w, h = float(src_page.rect.width), float(src_page.rect.height)
+        max_dim = max(1.0, w, h)
+        scale = min(2.0, max_dim_cap / max_dim) if max_dim < max_dim_cap else min(1.0, max_dim_cap / max_dim)
+        out_w = max(1, int(round(w * scale)) + 2 * pad)
+        out_h = max(1, int(round(h * scale)) + 2 * pad)
+
+        canvas = fitz.open()
+        canvas_page = canvas.new_page(width=out_w, height=out_h)
+        canvas_page.insert_image(fitz.Rect(pad, pad, out_w - pad, out_h - pad), stream=png_bytes)
+        return canvas_page.get_pixmap(dpi=72, alpha=False).tobytes("png")
     except Exception:
-        scaled_png = png_bytes
+        return png_bytes
     finally:
-        if doc is not None:
-            doc.close()
+        if canvas is not None:
+            canvas.close()
+        if src is not None:
+            src.close()
 
+
+def _run_tesseract_tsv(scaled_png: bytes, psm: str) -> str:
+    proc = subprocess.run(
+        ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", psm, "tsv"],
+        input=scaled_png,
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return ""
+    tsv_text = proc.stdout.decode("utf-8", errors="replace")
+    reader = csv.DictReader(io.StringIO(tsv_text), delimiter="\t")
+    boxes = []
+    txts = []
+    for row in reader:
+        word = (row.get("text") or "").strip()
+        if not word:
+            continue
+        try:
+            conf = float(row.get("conf", -1))
+            x0 = float(row.get("left", 0))
+            y0 = float(row.get("top", 0))
+            w = float(row.get("width", 0))
+            h = float(row.get("height", 0))
+        except (TypeError, ValueError):
+            continue
+        if conf < 0 or w <= 0 or h <= 0:
+            continue
+        boxes.append([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]])
+        txts.append(word)
+
+    if boxes and txts:
+        return _format_layout_from_boxes(boxes, txts)
+    return ""
+
+
+def _ocr_png_bytes_tesseract(png_bytes: bytes) -> str:
+    """Runs lightweight Tesseract TSV OCR on PNG bytes using white-padded PyMuPDF compositing."""
+    scaled_png = _prepare_padded_rgb_png(png_bytes)
     try:
-        proc = subprocess.run(
-            ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6", "tsv"],
-            input=scaled_png,
-            capture_output=True,
-            timeout=25,
-            check=False,
-        )
-        if proc.returncode != 0:
-            return ""
-        tsv_text = proc.stdout.decode("utf-8", errors="replace")
-        reader = csv.DictReader(io.StringIO(tsv_text), delimiter="\t")
-        boxes = []
-        txts = []
-        for row in reader:
-            word = (row.get("text") or "").strip()
-            if not word:
-                continue
-            try:
-                conf = float(row.get("conf", -1))
-                x0 = float(row.get("left", 0))
-                y0 = float(row.get("top", 0))
-                w = float(row.get("width", 0))
-                h = float(row.get("height", 0))
-            except (TypeError, ValueError):
-                continue
-            if conf < 0 or w <= 0 or h <= 0:
-                continue
-            boxes.append([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]])
-            txts.append(word)
-
-        if boxes and txts:
-            return _format_layout_from_boxes(boxes, txts)
+        for psm in ("3", "6", "11"):
+            text = _run_tesseract_tsv(scaled_png, psm)
+            if text:
+                return text
 
         fallback = subprocess.run(
             ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "3"],
             input=scaled_png,
             capture_output=True,
-            timeout=25,
+            timeout=60,
             check=False,
         )
         if fallback.returncode == 0:
@@ -394,6 +415,12 @@ def extract_ocr_data_by_page(
                     continue
 
                 ocr_text = _ocr_png_bytes(ocr, png_bytes) if ocr is not None else ""
+                if ocr is not None and not ocr_text:
+                    # Handle PDF soft-mask (SMask) or vector text rendered inside the image box.
+                    clipped_png = page.get_pixmap(clip=rect, dpi=dpi, alpha=False).tobytes("png")
+                    ocr_text = _ocr_png_bytes(ocr, clipped_png)
+                    if ocr_text and include_images:
+                        png_bytes = clipped_png
                 if ocr_text or include_images:
                     page_img_count += 1
                     global_image_index += 1

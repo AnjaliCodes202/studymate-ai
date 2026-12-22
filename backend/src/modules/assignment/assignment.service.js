@@ -460,7 +460,7 @@ export const ensureAssignmentExtracted = async (assignment, userId = null) => {
     const alreadyParsed = assignment.status === 'parsed'
         && Boolean(assignment.extractedText && assignment.extractedText.trim())
         && Boolean(assignment.extractionMetadata?.imagesChecked)
-        && assignment.extractionMetadata?.parserVersion === '1.3'
+        && assignment.extractionMetadata?.parserVersion === '1.4'
         && !hasMissingLocalImages;
     if (alreadyParsed) {
         return assignment;
@@ -489,7 +489,7 @@ export const ensureAssignmentExtracted = async (assignment, userId = null) => {
                 includeImages: true
             }, {
                 retry: false,
-                timeout: 120000
+                timeout: 180000
             });
             rawText = (textRes.data?.rawText || textRes.data?.cleanText || '').trim();
             extractedImagesPayload = Array.isArray(textRes.data?.extractedImages)
@@ -575,7 +575,7 @@ export const ensureAssignmentExtracted = async (assignment, userId = null) => {
             }
         }
         assignment.extractionMetadata = {
-            parserVersion: '1.3',
+            parserVersion: '1.4',
             extractionMethod: 'pymupdf-ocr-images',
             extractedAt: new Date(),
             imagesChecked: true

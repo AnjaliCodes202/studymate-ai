@@ -114,7 +114,7 @@ const AssignmentWorkspace = () => {
             selectedAssignment.status === 'parsed' &&
             (Boolean(selectedAssignment.extractedText) || selectedAssignment.questions?.length > 0) &&
             Boolean(selectedAssignment.extractionMetadata?.imagesChecked) &&
-            selectedAssignment.extractionMetadata?.parserVersion === '1.3';
+            selectedAssignment.extractionMetadata?.parserVersion === '1.4';
         if (alreadyHasContent || !selectedAssignment.fileUrl) return;
         if (requestedExtractIdsRef.current.has(selectedAssignment._id)) return;
 
