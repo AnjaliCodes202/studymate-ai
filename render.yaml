@@ -35,7 +35,7 @@ services:
       - key: MAX_CONTEXT_TOKENS
         value: "3200"
       - key: MAX_OUTPUT_TOKENS
-        value: "1536"
+        value: "900"
       - key: QWEN_API_KEY
         sync: false
       - key: VECTOR_PROVIDER

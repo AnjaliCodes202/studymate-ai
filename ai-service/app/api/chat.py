@@ -65,7 +65,8 @@ async def chat_stream(request: ChatRequest):
         try:
             filters_dict = build_retriever_filters(request.filters)
             if request.maxTokens is not None and request.maxTokens > 0:
-                chain = get_rag_chain(max_tokens=request.maxTokens, **filters_dict)
+                capped_tokens = min(int(request.maxTokens), int(llm_settings.MAX_OUTPUT_TOKENS))
+                chain = get_rag_chain(max_tokens=capped_tokens, **filters_dict)
             else:
                 chain = get_rag_chain(**filters_dict)
             chain_input = {"input": request.query, "chat_history": history_dicts}
