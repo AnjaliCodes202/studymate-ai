@@ -435,6 +435,21 @@ def get_summary_chain(*, llm: Optional[BaseChatModel] = None) -> Tuple[Runnable,
     json_model = model.bind(response_format={"type": "json_object"})
     final_summary_chain = get_prompt(SUMMARY_PROMPT) | json_model | StrOutputParser()
 
+    def _invoke_with_backoff(chain: Runnable, payload: Dict[str, Any], config: RunnableConfig) -> str:
+        """Retry briefly on cloud TPM 429 limits using Retry-After when provided."""
+        for attempt in range(4):
+            try:
+                return chain.invoke(payload, config=config)
+            except Exception as err:
+                msg = str(err).lower()
+                is_rate_limit = "429" in msg or "rate_limit" in msg or "rate limit" in msg
+                if not is_rate_limit or attempt == 3:
+                    raise
+                delay = 15 * (attempt + 1)
+                logger.warning("LLM rate limit reached during summary; retrying in %ds (%s)", delay, err)
+                time.sleep(delay)
+        raise RetryableChainError("LLM rate limit persisted during summary generation.")
+
     def run(inputs: Dict[str, Any], config: RunnableConfig) -> Dict[str, str]:
         # 1. Read the lecture text, however the caller supplied it.
         if "input_documents" in inputs:
@@ -460,12 +475,15 @@ def get_summary_chain(*, llm: Optional[BaseChatModel] = None) -> Tuple[Runnable,
 
         started_at = time.perf_counter()
 
-        # 3. One piece fits in a single call. Several pieces are condensed first
-        #    (the "map" step) so the final call sees the whole lecture.
+        # 3. One piece fits in a single call. Several pieces are condensed sequentially
+        #    so cloud TPM ceilings (e.g. Groq free tier) are not tripped by burst batches.
         if len(segment_inputs) == 1:
             final_inputs = segment_inputs[0]
         else:
-            condensed_segments = condense_segment_chain.batch(segment_inputs, config=config)
+            condensed_segments = [
+                _invoke_with_backoff(condense_segment_chain, seg, config)
+                for seg in segment_inputs
+            ]
             combined = "\n\n".join(condensed_segments)
             final_inputs = {
                 "context": truncate_to_context_limit(combined, "summary.combined"),
@@ -473,7 +491,7 @@ def get_summary_chain(*, llm: Optional[BaseChatModel] = None) -> Tuple[Runnable,
             }
 
         # 4. Produce the final structured summary (the "reduce" step).
-        summary_json = final_summary_chain.invoke(final_inputs, config=config)
+        summary_json = _invoke_with_backoff(final_summary_chain, final_inputs, config)
 
         logger.info(
             "Summarised %d segment(s) in %.1f ms.",
