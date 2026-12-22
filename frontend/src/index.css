@@ -561,6 +561,11 @@
     transform: rotateY(180deg);
   }
 
+  .flashcard-inner > .flashcard-face {
+    position: absolute;
+    inset: 0;
+  }
+
   .flashcard-face {
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
