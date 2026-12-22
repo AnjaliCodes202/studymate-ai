@@ -122,3 +122,11 @@ class LLMSettings(BaseSettings):
 
 llm_settings = LLMSettings()
 
+if "groq.com" in (llm_settings.QWEN_BASE_URL or "").lower():
+    # Groq free-tier enforces a strict ~7,000 input-tokens-per-minute (ITPM) limit.
+    # Clamp generous local defaults so live requests stay under 413 payload limits.
+    if llm_settings.MAX_CONTEXT_TOKENS > 3200:
+        llm_settings.MAX_CONTEXT_TOKENS = 3200
+    if llm_settings.MAX_OUTPUT_TOKENS > 1536:
+        llm_settings.MAX_OUTPUT_TOKENS = 1536
+

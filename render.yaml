@@ -33,7 +33,7 @@ services:
       - key: QWEN_MODEL_NAME
         value: qwen/qwen3.8-27b
       - key: MAX_CONTEXT_TOKENS
-        value: "4500"
+        value: "3200"
       - key: MAX_OUTPUT_TOKENS
         value: "1536"
       - key: QWEN_API_KEY

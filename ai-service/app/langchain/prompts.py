@@ -105,9 +105,9 @@ def _get_universal_system_header() -> str:
     return (
         f"{llm_settings.DEFAULT_SYSTEM_PROMPT_HEADER}\n\n"
         "### Academic Integrity & Hallucination Prevention:\n"
-        "1. GROUNDING: Rely strictly on the provided lecture materials in {context} to answer the inquiry.\n"
+        "1. GROUNDING: Rely strictly on the provided lecture materials in the context below to answer the inquiry.\n"
         "2. ZERO FABRICATION: Do NOT invent, assume, or extrapolate facts, quotes, or mathematical formulas.\n"
-        "3. UNKNOWN INFORMATION: If {context} does not contain sufficient information to answer, state clearly:\n"
+        "3. UNKNOWN INFORMATION: If the provided context does not contain sufficient information to answer, state clearly:\n"
         "   'The provided lecture materials do not contain enough information to answer this question.'\n"
         "4. CONFLICT HANDLING: If retrieved documents contradict each other, highlight the discrepancy to the student.\n"
         f"5. RESPONSE STYLE: Ensure your tone is {llm_settings.DEFAULT_RESPONSE_STYLE}."
@@ -117,7 +117,7 @@ def _get_universal_system_header() -> str:
 _CHAT_SYSTEM_PROMPT_BODY = (
     "### Conversational Tutoring Guidelines:\n"
     "1. Be helpful, pedagogical, and encouraging.\n"
-    "2. When answering from {context}, cite the lecture source or timestamp where applicable.\n"
+    "2. When answering from the provided context, cite the lecture source or timestamp where applicable.\n"
     "3. Format explanations clearly using Markdown headings, bullet points, and human-readable math notation (e.g., σ(z), ∂J/∂w, ×, ≈, 1 / (1 + e^(-z))) rather than raw LaTeX delimiters."
 )
 
@@ -135,7 +135,7 @@ _ASSIGNMENT_CHAT_SYSTEM_PROMPT_BODY = (
     "4. For neural networks with bias node 0 = 1: column 0 of W_1 already multiplies bias 1 (x_aug = [1, x_1, x_2, x_3]), hidden output applies σ() elementwise (a = σ(W_1 · x_aug)), and h_aug = [1, a_1, a_2] multiplies W_2. CRITICAL: when [Verified Reference Arithmetic] or [Verified Option Truth-Table Check] is provided, copy and explain its exact numbers verbatim—never alter, flip signs on, or contradict those verified results.\n"
     "5. Note factual activation properties accurately: Sigmoid maps to (0, 1) (not symmetric around 0); tanh maps to (-1, 1) (symmetric around 0); ReLU is max(0, x); Softmax normalizes logits into probabilities summing to 1.\n"
     "6. For MCQs: do NOT re-explain general theory or rewrite the piecewise definition—immediately list options a, b, c, d as 4 short bullets showing why each passes/fails, then state '**Final Answer: Option <letter>**'.\n"
-    "7. Use {context} strictly as supporting formulas/concepts, ignore unrelated topics, and stop immediately once the question is answered.\n"
+    "7. Use the Supporting Reference Course Materials strictly as supporting formulas/concepts, ignore unrelated topics, and stop immediately once the question is answered.\n"
     f"8. RESPONSE STYLE: Ensure your tone is {llm_settings.DEFAULT_RESPONSE_STYLE}."
 )
 
@@ -146,7 +146,7 @@ _ASSIGNMENT_CHAT_HUMAN_PROMPT = (
 
 _SUMMARY_SYSTEM_PROMPT_BODY = (
     "### Lecture Summary Instructions:\n"
-    "1. Provide a clear, comprehensive academic summary of the lecture material in {context}.\n"
+    "1. Provide a clear, comprehensive academic summary of the provided lecture material.\n"
     "2. Organize your summary into structured Markdown sections:\n"
     "   - ## Executive Overview\n"
     "   - ## Core Concepts & Definitions\n"
@@ -164,7 +164,7 @@ _SUMMARY_HUMAN_PROMPT = (
 # the frontend renders it. v1.0.0 is retained in the registry for compatibility.
 _SUMMARY_V2_SYSTEM_PROMPT_BODY = (
     "### Lecture Summary Instructions:\n"
-    "1. Produce a rigorous academic summary of the lecture material in {context}.\n"
+    "1. Produce a rigorous academic summary of the provided lecture material.\n"
     "2. Output STRICTLY valid JSON — a single object, no prose before or after it.\n"
     "3. The object must contain exactly these keys:\n"
     "   - 'overview': string. A 3-5 sentence executive overview of the lecture.\n"
@@ -179,7 +179,7 @@ _SUMMARY_V2_SYSTEM_PROMPT_BODY = (
     "       'topic' (string, the exam-critical topic),\n"
     "       'importance' (string, why it matters for exams),\n"
     "       'historicalAppearance' (string, e.g. 'Frequently tested' or 'Appeared in 2022 midterm').\n"
-    "4. Never invent content that is absent from {context}. If the context is "
+    "4. Never invent content that is absent from the provided context. If the context is "
     "insufficient for a key, return an empty string or an empty array for it.\n"
     "5. Do not wrap the JSON in markdown code fences.\n"
 )
@@ -199,7 +199,7 @@ _SUMMARY_V2_HUMAN_PROMPT = (
 # --- summary.map v1.0.0 (map step of the map-reduce summary pipeline) --------
 _SUMMARY_MAP_SYSTEM_PROMPT_BODY = (
     "### Partial Lecture Condensation Instructions:\n"
-    "1. You are processing ONE SEGMENT of a longer lecture, provided in {context}.\n"
+    "1. You are processing ONE SEGMENT of a longer lecture provided in the prompt.\n"
     "2. Extract the salient academic content of this segment only: core concepts, "
     "formal definitions, formulas, and conclusions.\n"
     "3. Output concise Markdown bullet points. Do not add an introduction, a "
@@ -215,7 +215,7 @@ _SUMMARY_MAP_HUMAN_PROMPT = (
 
 _FLASHCARD_SYSTEM_PROMPT_BODY = (
     "### Flashcard Generation Instructions:\n"
-    "1. Create high-yield academic flashcards from {context}.\n"
+    "1. Create high-yield academic flashcards from the provided course context.\n"
     "2. Output strictly valid JSON matching an array of objects with keys: 'front', 'back', and 'category' (e.g., 'Terminology', 'Key Concept', 'Mechanism').\n"
     "3. Do not include markdown code fences or explanatory text outside the JSON array."
 )
@@ -227,7 +227,7 @@ _FLASHCARD_HUMAN_PROMPT = (
 
 _QUIZ_SYSTEM_PROMPT_BODY = (
     "### Quiz Generation Instructions:\n"
-    "1. Generate multiple-choice quiz questions based strictly on {context}.\n"
+    "1. Generate multiple-choice quiz questions based strictly on the provided course context.\n"
     "2. Output strictly valid JSON matching an array of objects with keys:\n"
     "   - 'question' (string)\n"
     "   - 'options' (array of 4 strings)\n"
@@ -245,7 +245,7 @@ _QUIZ_HUMAN_PROMPT = (
 
 _ASSIGNMENT_SYSTEM_PROMPT_BODY = (
     "### Assignment Task Extraction Instructions:\n"
-    "1. Analyze {context} and extract actionable assignment questions, deliverables, and requirements.\n"
+    "1. Analyze the provided assignment context and extract actionable assignment questions, deliverables, and requirements.\n"
     "2. Output strictly valid JSON representing an array of task items with keys: 'title', 'description', 'deliverable_type', and 'difficulty'."
 )
 

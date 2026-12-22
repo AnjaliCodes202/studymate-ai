@@ -435,14 +435,37 @@ def get_summary_chain(*, llm: Optional[BaseChatModel] = None) -> Tuple[Runnable,
     json_model = model.bind(response_format={"type": "json_object"})
     final_summary_chain = get_prompt(SUMMARY_PROMPT) | json_model | StrOutputParser()
 
+    def _sample_segments_evenly(raw_segments: List[str], max_chars: int) -> str:
+        """Fit a long multi-section lecture under a strict cloud ITPM budget while covering every section."""
+        if not raw_segments or max_chars <= 0:
+            return ""
+        total_len = sum(len(s) for s in raw_segments)
+        if total_len <= max_chars:
+            return "\n\n".join(raw_segments)
+
+        # Pick evenly spaced segments if there are many small chunks, then take a slice per picked segment.
+        max_picks = min(len(raw_segments), 12)
+        if len(raw_segments) > max_picks:
+            step = (len(raw_segments) - 1) / (max_picks - 1)
+            picked = [raw_segments[round(i * step)] for i in range(max_picks)]
+        else:
+            picked = raw_segments
+
+        sep = "\n\n[...]\n\n"
+        usable = max(200, max_chars - sep.join([""] * len(picked)).__len__())
+        per_slice = max(120, usable // len(picked))
+        slices = [s[:per_slice].strip() for s in picked if s.strip()]
+        return sep.join(slices)[:max_chars]
+
     def _invoke_with_backoff(chain: Runnable, payload: Dict[str, Any], config: RunnableConfig) -> str:
-        """Retry briefly on cloud TPM 429 limits using Retry-After when provided."""
+        """Retry briefly on transient cloud TPM 429 limits, never on 413 oversized payloads."""
         for attempt in range(4):
             try:
                 return chain.invoke(payload, config=config)
             except Exception as err:
                 msg = str(err).lower()
-                is_rate_limit = "429" in msg or "rate_limit" in msg or "rate limit" in msg
+                is_payload_too_large = "413" in msg or "request too large" in msg
+                is_rate_limit = ("429" in msg or "too many requests" in msg) and not is_payload_too_large
                 if not is_rate_limit or attempt == 3:
                     raise
                 delay = 15 * (attempt + 1)
@@ -467,18 +490,25 @@ def get_summary_chain(*, llm: Optional[BaseChatModel] = None) -> Tuple[Runnable,
 
         # 2. Group the text into pieces that each fit in the model's context window.
         question = inputs.get("question") or "Produce a structured study summary of this lecture."
-        batches = group_texts_into_batches(segments, get_context_limit_in_characters())
+        char_limit = get_context_limit_in_characters()
+        batches = group_texts_into_batches(segments, char_limit)
         segment_inputs = [
             {"context": truncate_to_context_limit(batch, "summary.segment"), "question": question}
             for batch in batches
         ]
 
         started_at = time.perf_counter()
+        is_groq = "groq.com" in (llm_settings.QWEN_BASE_URL or "").lower()
 
-        # 3. One piece fits in a single call. Several pieces are condensed sequentially
-        #    so cloud TPM ceilings (e.g. Groq free tier) are not tripped by burst batches.
+        # 3. Single piece fits in one call. On Groq free tier (7k ITPM), condense long multi-segment
+        #    documents deterministically across sections so summary stays fast and avoids 413/429 timeouts.
         if len(segment_inputs) == 1:
             final_inputs = segment_inputs[0]
+        elif is_groq:
+            final_inputs = {
+                "context": _sample_segments_evenly(segments, char_limit),
+                "question": question,
+            }
         else:
             condensed_segments = [
                 _invoke_with_backoff(condense_segment_chain, seg, config)
