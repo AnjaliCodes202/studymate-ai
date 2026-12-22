@@ -1,7 +1,11 @@
 import base64
+import csv
+import io
 import logging
 import os
 import re
+import shutil
+import subprocess
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,7 +38,11 @@ def _get_ocr_engine():
         if _ocr_init_failed:
             return None
         if cv2 is None or np is None:
-            logger.info("OpenCV/NumPy absent in this runtime; skipping local RapidOCR.")
+            if shutil.which("tesseract"):
+                logger.info("Using lightweight Tesseract OCR backend (OpenCV/RapidOCR absent).")
+                _ocr_engine = "tesseract"
+                return _ocr_engine
+            logger.info("OpenCV/NumPy and tesseract absent in this runtime; skipping OCR.")
             _ocr_init_failed = True
             return None
 
@@ -203,8 +211,79 @@ def _format_layout_from_boxes(boxes, txts) -> str:
     return "\n".join(lines)
 
 
+def _ocr_png_bytes_tesseract(png_bytes: bytes) -> str:
+    """Runs lightweight Tesseract TSV OCR on PNG bytes using PyMuPDF upscaling."""
+    scaled_png = png_bytes
+    doc = None
+    try:
+        doc = fitz.open(stream=png_bytes, filetype="png")
+        if len(doc) > 0:
+            page = doc[0]
+            w, h = float(page.rect.width), float(page.rect.height)
+            scale = min(2.5, 2200.0 / max(1.0, w, h))
+            if scale > 1.05:
+                scaled_png = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False).tobytes("png")
+    except Exception:
+        scaled_png = png_bytes
+    finally:
+        if doc is not None:
+            doc.close()
+
+    try:
+        proc = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6", "tsv"],
+            input=scaled_png,
+            capture_output=True,
+            timeout=25,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return ""
+        tsv_text = proc.stdout.decode("utf-8", errors="replace")
+        reader = csv.DictReader(io.StringIO(tsv_text), delimiter="\t")
+        boxes = []
+        txts = []
+        for row in reader:
+            word = (row.get("text") or "").strip()
+            if not word:
+                continue
+            try:
+                conf = float(row.get("conf", -1))
+                x0 = float(row.get("left", 0))
+                y0 = float(row.get("top", 0))
+                w = float(row.get("width", 0))
+                h = float(row.get("height", 0))
+            except (TypeError, ValueError):
+                continue
+            if conf < 0 or w <= 0 or h <= 0:
+                continue
+            boxes.append([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]])
+            txts.append(word)
+
+        if boxes and txts:
+            return _format_layout_from_boxes(boxes, txts)
+
+        fallback = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "3"],
+            input=scaled_png,
+            capture_output=True,
+            timeout=25,
+            check=False,
+        )
+        if fallback.returncode == 0:
+            raw = fallback.stdout.decode("utf-8", errors="replace")
+            lines = [_clean_ocr_line(line) for line in raw.splitlines()]
+            return "\n".join(line for line in lines if line)
+    except Exception as exc:
+        logger.warning("Tesseract OCR failed: %s", exc)
+    return ""
+
+
 def _ocr_png_bytes(ocr, png_bytes: bytes) -> str:
     """Upscales and pads PNG bytes for crisp OCR on embedded figures and formulas."""
+    if ocr == "tesseract":
+        return _ocr_png_bytes_tesseract(png_bytes)
+
     arr = np.frombuffer(png_bytes, dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None:

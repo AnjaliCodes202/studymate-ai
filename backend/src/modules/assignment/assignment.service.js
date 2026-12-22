@@ -407,7 +407,8 @@ export const ensureAssignmentExtracted = async (assignment) => {
 
     const alreadyParsed = assignment.status === 'parsed'
         && Boolean(assignment.extractedText && assignment.extractedText.trim())
-        && Boolean(assignment.extractionMetadata?.imagesChecked);
+        && Boolean(assignment.extractionMetadata?.imagesChecked)
+        && assignment.extractionMetadata?.parserVersion === '1.3';
     if (alreadyParsed) {
         return assignment;
     }
@@ -483,16 +484,34 @@ export const ensureAssignmentExtracted = async (assignment) => {
         }
         assignment.extractedImages = savedImages;
         if (parsedQuestions.length > 0) {
-            // Preserve existing LLM-parsed questions only if no newly parsed image-linked questions matched;
-            // otherwise update with the image-linked questions cleanly.
-            const hadQuestions = Array.isArray(assignment.questions) && assignment.questions.length > 0;
-            if (!hadQuestions || savedImages.length > 0) {
-                assignment.questions = parsedQuestions;
+            const existingByNum = new Map(
+                (assignment.questions || []).map((q) => [String(q.questionNumber || '').toUpperCase(), q])
+            );
+            const hasMeaningfulParsedText = parsedQuestions.some(
+                (q) => q.text && q.text !== 'See attached question image.'
+            );
+            if (existingByNum.size === 0 || hasMeaningfulParsedText) {
+                assignment.questions = parsedQuestions.map((pq) => {
+                    const prev = existingByNum.get(String(pq.questionNumber || '').toUpperCase());
+                    if (
+                        prev?.text &&
+                        prev.text !== 'See attached question image.' &&
+                        pq.text === 'See attached question image.'
+                    ) {
+                        return {
+                            ...pq,
+                            text: prev.text,
+                            type: prev.type || pq.type,
+                            ...(prev.mcqOptions?.length ? { mcqOptions: prev.mcqOptions } : {}),
+                        };
+                    }
+                    return pq;
+                });
             }
         }
         assignment.extractionMetadata = {
-            parserVersion: '1.2',
-            extractionMethod: 'pymupdf-rapidocr-images',
+            parserVersion: '1.3',
+            extractionMethod: 'pymupdf-ocr-images',
             extractedAt: new Date(),
             imagesChecked: true
         };
