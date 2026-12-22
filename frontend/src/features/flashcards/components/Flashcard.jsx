@@ -21,13 +21,13 @@ const Flashcard = ({ front, back, category }) => {
             tabIndex={0}
             aria-label={`Flashcard: ${isFlipped ? 'Answer revealed' : 'Question view'}. Press space to flip.`}
             onKeyDown={handleKeyDown}
-            className="perspective-1000 w-full max-w-2xl min-h-[300px] sm:min-h-[340px] sm:aspect-[16/10] cursor-pointer select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-text-ink rounded-xl"
+            className="perspective-1000 w-full max-w-2xl h-[320px] sm:h-[400px] cursor-pointer select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-text-ink rounded-xl"
             onClick={() => setIsFlipped(!isFlipped)}
         >
             <div className={`flashcard-inner relative w-full h-full rounded-xl ${isFlipped ? 'flashcard-flip' : ''}`}>
                 
                 {/* Front Side */}
-                <div className="flashcard-face absolute inset-0 anime-hud-card rounded-2xl p-8 sm:p-12 flex flex-col justify-between items-center text-center relative overflow-hidden">
+                <div className="flashcard-face absolute inset-0 anime-hud-card rounded-2xl p-8 sm:p-12 flex flex-col justify-between items-center text-center overflow-hidden">
                     <div className="flex items-center justify-between w-full">
                         <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/20">
                             {category || 'Concept'}
@@ -56,7 +56,7 @@ const Flashcard = ({ front, back, category }) => {
                 </div>
 
                 {/* Back Side */}
-                <div className="flashcard-face flashcard-back absolute inset-0 anime-hud-card rounded-2xl p-8 sm:p-12 flex flex-col justify-between items-center text-center overflow-y-auto custom-scrollbar relative border-l-4 border-l-rose-500">
+                <div className="flashcard-face flashcard-back absolute inset-0 anime-hud-card rounded-2xl p-8 sm:p-12 flex flex-col justify-between items-center text-center overflow-y-auto custom-scrollbar border-l-4 border-l-rose-500">
                     <div className="flex items-center justify-between w-full">
                         <span className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded bg-surface-subtle text-on-surface border border-border-subtle font-bold">
                             Solution Explanation

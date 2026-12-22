@@ -166,7 +166,7 @@ const FlashcardDeck = () => {
             </div>
             
             {/* 3D Flashcard Display Area */}
-            <div className="flex flex-col items-center gap-8 py-4">
+            <div className="min-h-[calc(100vh-14rem)] flex flex-col items-center justify-center gap-8 py-4">
                 <div key={currentIndex} className="question-enter w-full flex justify-center">
                     <Flashcard 
                         front={currentCard.front} 
